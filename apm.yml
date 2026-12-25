@@ -1,0 +1,9 @@
+name: super-adaptive-skills
+version: 0.1.0
+description: Skills for working the Super Adaptive way, from a rough idea to a refined spec
+author: Super Adaptive
+# No targets: whoever installs this package chooses the harness.
+includes: auto
+dependencies:
+  apm: []
+  mcp: []

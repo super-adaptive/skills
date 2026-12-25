@@ -1,0 +1,67 @@
+# First run: install the skill in this project
+
+Read this when `setup.mjs status` says `"ready": false`. The goal is a project-local version of the skill plus a small
+config that the whole team shares, with as few questions as possible.
+
+Everything lands in the project:
+
+| Path | What it is | In git |
+|---|---|---|
+| `.claude/skills/<skill>/` | the project's own copy of the skill | yes |
+| `.super-adaptive/config.json` | the answers below, shared by all Super Adaptive skills | yes |
+| `.super-adaptive/sessions/` | canvas sessions | no, ignored automatically |
+
+## Interview
+
+Ask only for what `missing` lists, one question at a time, in the user's language. `detected` holds hints: propose
+what it suggests and let the user confirm, rather than asking an open question. If the user says "just pick", take the
+defaults and say which ones you took.
+
+| Setting | Question | Hints and default |
+|---|---|---|
+| `language` | none: don't ask | the language the user writes in, as a code (`en`, `nl`) |
+| `tickets.system` | Which ticket system do you use? | `ticketKeys` point to Jira or Linear, `githubRemote` alone to GitHub Issues. `jira`, `linear`, `github`, `azure-devops`, another name, or `none` |
+| `tickets.access` | none: find out yourself | look for a connected MCP server or a signed-in CLI and store its name (`atlassian-mcp`, `acli`, `linear-mcp`, `gh`). Found nothing: tell the user, store `paste`, and work from pasted tickets |
+| `tickets.hierarchy` | What are the levels, from high to low? | read the issue types from the system if you can. Jira often has Initiative, Epic, Feature, Story, Sub-task |
+| `tickets.refineUpTo` | What is the highest level a team may refine at? | `Epic` when it exists. Levels above it are portfolio decisions and stay out of scope |
+| `specs.framework` | Which spec framework do you use? | `openspec` or `superpowers` when detected, else `markdown` |
+| `specs.path` | none, unless several repos: which repo holds the specs? | the detected path, else `openspec`, `docs/superpowers/specs` or `docs/specs`. Relative to the root |
+| `ideas.path` | Where should idea documents go? | `docs/ideas` |
+
+Optional, only when the user brings it up: `tickets.project` (the key), `tickets.statuses.refined` (the status a ticket
+gets after refinement), `featureMap` (path of the file listing the product's end-to-end flows).
+
+Never store a password, token or API key in the config. Access runs through the MCP server or CLI the user already has.
+
+## Install
+
+Write the answers as JSON and pass them on stdin. Existing settings are kept and merged.
+
+```bash
+node "<skill folder>/scripts/setup.mjs" install --config - <<'JSON'
+{
+  "language": "en",
+  "tickets": {
+    "system": "jira",
+    "access": "atlassian-mcp",
+    "hierarchy": ["Initiative", "Epic", "Feature", "Story", "Sub-task"],
+    "refineUpTo": "Epic"
+  },
+  "specs": { "framework": "openspec", "path": "openspec" }
+}
+JSON
+```
+
+Tell the user in one or two sentences what was installed and that committing `.claude/skills/<skill>` and
+`.super-adaptive/` gives the whole team the same setup. Don't commit it unasked. Then carry on with what they came for.
+
+## Special cases
+
+- **The project uses APM** (`apmManifest` is true) and has no local copy yet: propose
+  `apm install super-adaptive/skills` instead of the copy, so that updates arrive through the lockfile. After it, run
+  `install` for the config only; it leaves an existing copy alone.
+- **Several repos in one folder** (`layout` is `several-repos`): the config and the skill go in the parent folder, where
+  the session starts. That folder is usually not in git, so say that teammates have to run the setup once themselves.
+- **The project copy is older** than the one that is running (`projectVersion` below `version`): mention it once and
+  offer `install --update`. It overwrites local edits to the skill, so check `git diff` and `git log` on the folder
+  first. When APM manages the copy, use `apm update` instead.

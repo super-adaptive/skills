@@ -1,0 +1,6 @@
+node_modules/
+# Where APM puts packages and deploys this repository's own skills. The source is .apm/.
+apm_modules/
+.agents/
+.claude/
+.super-adaptive/

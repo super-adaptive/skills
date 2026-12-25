@@ -1,0 +1,214 @@
+#!/usr/bin/env node
+// Finds out whether this project has its own version of the skill, and installs one.
+//
+//   node setup.mjs status                  what is installed, configured and detected (JSON)
+//   node setup.mjs install --config <f|->  copy the skill into the project, merge the config
+//   node setup.mjs install --update        also replace an older project-local copy
+//
+// Canonical source: shared/scripts/setup.mjs. The copies inside the skills are generated.
+import { execFileSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const CONFIG_DIR = '.super-adaptive'
+const CONFIG_VERSION = 1
+const SPEC_FRAMEWORKS = ['openspec', 'superpowers', 'markdown']
+
+const skillDir = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), '..'))
+const skill = basename(skillDir)
+
+// The settings each skill can't do without. Everything else is optional.
+const REQUIRED = {
+  refine: (config) => {
+    const paths = ['language', 'tickets.system', 'specs.framework', 'specs.path']
+    if (get(config, 'tickets.system') !== 'none') paths.push('tickets.access', 'tickets.hierarchy', 'tickets.refineUpTo')
+    return paths
+  },
+  ideation: () => ['language', 'ideas.path'],
+}
+
+function get(object, path) {
+  return path.split('.').reduce((value, key) => value?.[key], object)
+}
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function merge(base, extra) {
+  const result = { ...base }
+  for (const [key, value] of Object.entries(extra)) {
+    result[key] = isObject(value) && isObject(base?.[key]) ? merge(base[key], value) : value
+  }
+  return result
+}
+
+function git(cwd, ...args) {
+  try {
+    return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return ''
+  }
+}
+
+function childRepos(dir) {
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(dir, entry.name, '.git')))
+    .map((entry) => entry.name)
+    .sort()
+}
+
+// The nearest folder that is already configured, else the git root, else the current folder. The search stops at the
+// home folder, so a stray config there never claims every project.
+function findRoot(cwd) {
+  const home = realpathSync(homedir())
+  for (let dir = cwd; dir !== home; dir = dirname(dir)) {
+    if (existsSync(join(dir, CONFIG_DIR, 'config.json'))) return dir
+    if (dirname(dir) === dir) break
+  }
+  return git(cwd, 'rev-parse', '--show-toplevel') || cwd
+}
+
+function versionOf(dir) {
+  try {
+    return readFileSync(join(dir, 'SKILL.md'), 'utf8').match(/^\s+version:\s*"?([^"\s]+)"?\s*$/m)?.[1] ?? null
+  } catch {
+    return null
+  }
+}
+
+function readConfig(root) {
+  const path = join(root, CONFIG_DIR, 'config.json')
+  if (!existsSync(path)) return {}
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'))
+  } catch (error) {
+    fail(`${path} is not valid JSON: ${error.message}`)
+  }
+}
+
+function problems(config) {
+  const found = []
+  const { hierarchy, refineUpTo } = config.tickets ?? {}
+  if (hierarchy !== undefined && (!Array.isArray(hierarchy) || !hierarchy.length || hierarchy.some((level) => typeof level !== 'string'))) {
+    found.push('tickets.hierarchy must be a list of level names, highest level first')
+  } else if (refineUpTo !== undefined && !hierarchy?.includes(refineUpTo)) {
+    found.push(`tickets.refineUpTo ("${refineUpTo}") must be one of tickets.hierarchy`)
+  }
+  const framework = config.specs?.framework
+  if (framework !== undefined && !SPEC_FRAMEWORKS.includes(framework)) {
+    found.push(`specs.framework must be one of ${SPEC_FRAMEWORKS.join(', ')}`)
+  }
+  return found
+}
+
+function missing(config) {
+  return (REQUIRED[skill]?.(config) ?? []).filter((path) => {
+    const value = get(config, path)
+    return value === undefined || value === null || value === ''
+  })
+}
+
+// Hints for the interview, so the agent can propose an answer instead of asking an open question.
+function detect(root) {
+  const repos = existsSync(join(root, '.git')) ? [] : childRepos(root)
+  const places = ['', ...repos]
+  const firstWith = (path) => {
+    const place = places.find((name) => existsSync(join(root, name, path)))
+    return place === undefined ? null : join(place, path)
+  }
+  const keys = new Map()
+  let github = false
+  for (const place of places) {
+    const dir = join(root, place)
+    if (!existsSync(join(dir, '.git'))) continue
+    github ||= git(dir, 'remote', '-v').includes('github.com')
+    for (const [, key] of git(dir, 'log', '-200', '--format=%s %D').matchAll(/\b([A-Z][A-Z0-9]{1,9})-\d+\b/g)) {
+      keys.set(key, (keys.get(key) ?? 0) + 1)
+    }
+  }
+  return {
+    layout: repos.length ? 'several-repos' : 'one-repo',
+    repos,
+    openspec: firstWith('openspec'),
+    superpowers: firstWith('docs/superpowers') && join(firstWith('docs/superpowers'), 'specs'),
+    ticketKeys: [...keys].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([key, count]) => ({ key, count })),
+    githubRemote: github,
+    apmManifest: existsSync(join(root, 'apm.yml')),
+  }
+}
+
+function status(root) {
+  const config = readConfig(root)
+  const projectSkill = join(root, '.claude', 'skills', skill)
+  const present = existsSync(join(projectSkill, 'SKILL.md'))
+  // Any copy inside the project counts as project-local: APM may have put it in .agents/skills instead.
+  const fromProject = !relative(realpathSync(root), skillDir).startsWith('..')
+  const absent = missing(config)
+  return {
+    skill,
+    root,
+    local: present || fromProject,
+    ready: (present || fromProject) && absent.length === 0 && problems(config).length === 0,
+    // A personal skill hides a project skill of the same name, so this copy has to hand over by itself.
+    handOverTo: present && !fromProject ? join(projectSkill, 'SKILL.md') : null,
+    version: versionOf(skillDir),
+    projectVersion: present ? versionOf(projectSkill) : fromProject ? versionOf(skillDir) : null,
+    configPath: join(root, CONFIG_DIR, 'config.json'),
+    config,
+    missing: absent,
+    problems: problems(config),
+    detected: detect(root),
+  }
+}
+
+function install(root, { config: source, update }) {
+  let extra = {}
+  if (source) {
+    try {
+      extra = JSON.parse(readFileSync(source === '-' ? 0 : source, 'utf8'))
+    } catch (error) {
+      fail(`Can't read the config: ${error.message}`)
+    }
+    if (!isObject(extra)) fail('The config must be a JSON object')
+  }
+  const config = { ...merge(readConfig(root), extra), version: CONFIG_VERSION }
+  const wrong = problems(config)
+  if (wrong.length) fail(wrong.join('\n'))
+
+  const before = status(root)
+  const target = join(root, '.claude', 'skills', skill)
+  let copied = false
+  if (!before.local || (update && before.handOverTo)) {
+    if (existsSync(target)) rmSync(target, { recursive: true })
+    mkdirSync(dirname(target), { recursive: true })
+    cpSync(skillDir, target, { recursive: true })
+    copied = true
+  }
+
+  mkdirSync(join(root, CONFIG_DIR), { recursive: true })
+  writeFileSync(join(root, CONFIG_DIR, 'config.json'), `${JSON.stringify(config, null, 2)}\n`)
+  // Canvas sessions are working state and hold a local access token. They never belong in git.
+  writeFileSync(join(root, CONFIG_DIR, '.gitignore'), 'sessions/\n')
+  return { copied, ...status(root) }
+}
+
+function fail(message) {
+  console.error(message)
+  process.exit(1)
+}
+
+const [command, ...rest] = process.argv.slice(2)
+const options = {}
+for (let i = 0; i < rest.length; i++) {
+  if (rest[i] === '--update') options.update = true
+  else if (['--config', '--root'].includes(rest[i]) && rest[i + 1]) options[rest[i].slice(2)] = rest[++i]
+  else fail(`Unknown option: ${rest[i]}`)
+}
+const root = options.root ? realpathSync(options.root) : findRoot(realpathSync(process.cwd()))
+
+if (command === 'status') console.log(JSON.stringify(status(root), null, 2))
+else if (command === 'install') console.log(JSON.stringify(install(root, options), null, 2))
+else fail('Usage: setup.mjs status | install [--config <file|->] [--update] [--root <dir>]')
