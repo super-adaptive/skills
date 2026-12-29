@@ -37,8 +37,8 @@ Optional, only when the user brings it up: `tickets.project` (the key), `tickets
 gets after refinement), `tickets.statuses.inReview` and `tickets.statuses.done` (the statuses it gets when shipping
 opens a pull request and when the work is merged), `ship.beforeMerge` and `ship.afterMerge` (lists of
 `{ "run": "...", "when": ["glob"] }`, run around the merge; without `when` they always run), `ship.protectedPaths`
-(globs of extra files that judge a change, so a person approves edits to them), `featureMap` (path of the file listing
-the product's end-to-end flows),
+(globs of extra files that judge a change, so a person approves edits to them; globs count from the folder that holds
+the config), `featureMap` (path of the file listing the product's end-to-end flows),
 `retrospective.pipelineRepo` (path or `owner/name` of the repository that holds the team's workflow skills).
 
 Never store a password, token or API key in the config. Access runs through the MCP server or CLI the user already has.
