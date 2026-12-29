@@ -111,6 +111,10 @@ The team's choices are the `ship` settings in `.super-adaptive/config.json`:
 The first run asks for `route`, `mergeStrategy` (`merge`, `squash` or `rebase`) and `checks`; the rest is optional.
 `when` limits a command to changes in matching files, and `protectedPaths` adds files that need a person's approval.
 
+To have tickets moved, set `tickets.statuses.inReview` (when the pull request opens) and `tickets.statuses.done` (when
+the work is merged) to status names from your ticket system. The first run offers this once. Without them `/ship-it`
+leaves the ticket as it is and says so.
+
 `ship-it` is adapted from the [`ship-it` plugin](https://github.com/applab-nl/claude-code-plugins/tree/main/ship-it)
 by AppLab (MIT).
 

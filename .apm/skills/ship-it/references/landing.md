@@ -8,6 +8,10 @@ stay uncommitted, and folders that `git worktree list` shows as worktrees of thi
 
 ## 1. Bring in the default branch
 
+A new commit can drop an approval that was given. So with an open pull request, look first:
+`gh pr view <number> --json headRefOid,mergeStateStatus,reviewDecision`. Go straight to 2 when `reviewDecision` is
+`APPROVED`, `mergeStateStatus` is not `BEHIND` or `DIRTY`, and `headRefOid` is `git -C "<wt>" rev-parse HEAD`.
+
 ```bash
 git -C "<wt>" fetch origin
 git -C "<wt>" merge-base --is-ancestor "origin/<default>" HEAD   # exit 0: nothing to bring in, go to 2
@@ -174,6 +178,9 @@ git -C "<primary>" log --oneline "origin/<default>..<default>"
 - **Otherwise** it must already be on `<default>` and clean. If not, stop and ask: another session may be working there.
 - The last command must print nothing. Commits there were never pushed, and your push would publish them: stop and ask.
 
+**When you go back from here** to 1 or to step 3 of the skill, or stop before the merge is committed, and `<wt>` is
+`<primary>`: run `git switch <branch>` first. You start this section from the top when you get here again.
+
 When the host can tell whether `<default>` is protected, look before you merge: with rights to bypass the rules, the
 push would simply succeed. On GitHub:
 
@@ -182,13 +189,15 @@ cd "<wt>" && gh api "repos/{owner}/{repo}/rules/branches/<default>" --jq '.[].ty
 gh api "repos/{owner}/{repo}/branches/<default>" --jq .protected
 ```
 
-A rule other than `deletion` or `non_fast_forward`: stop and suggest the route `pull-request`. `true` can come from
-those two alone, so then read `gh api "repos/{owner}/{repo}/branches/<default>/protection"`. Stop when it requires pull
-requests, checks, signed commits or linear history, restricts who may push, or locks the branch. `Branch not protected`,
-or only force pushes and deletions blocked, is no reason to stop. Can't read it, or in doubt: ask. Otherwise go on:
+- **A rule other than `deletion` or `non_fast_forward`:** stop and suggest the route `pull-request`.
+- **No such rule, but `true`:** read `gh api "repos/{owner}/{repo}/branches/<default>/protection"`. If it limits more
+  than force pushes and deletions, stop and suggest `pull-request` too. The answer `Branch not protected` is fine.
+- **Any other error, or in doubt:** ask.
+
+Then fetch again, because someone may have pushed during the checks:
 
 ```bash
-git -C "<primary>" merge --ff-only "origin/<default>"
+git -C "<primary>" fetch origin && git -C "<primary>" merge --ff-only "origin/<default>"
 git -C "<primary>" rev-parse HEAD                                       # <before>
 git -C "<primary>" merge-base --is-ancestor <before> <verified>         # not exit 0: back to 1
 ```
@@ -210,7 +219,15 @@ EOF_MESSAGE
 git -C "<primary>" diff --quiet <verified> HEAD && git -C "<primary>" push origin "<default>"
 ```
 
-- A hook refuses the commit: `git -C "<primary>" reset --merge` puts the checkout back. Treat it as a failed check.
+- **A hook refuses the commit:** put the checkout back with the commands below. The first drops what the hook rewrote,
+  but not the setup files of step 0. Clean again: treat it as a failed check. Not clean: stop and report what is left.
+
+  ```bash
+  git -C "<primary>" restore -- . ':!*.super-adaptive/*' ':!*.claude/skills/ship-it/*'
+  git -C "<primary>" reset --merge
+  git -C "<primary>" status --short --untracked-files=all
+  ```
+
 - The `diff` finds a difference: a hook changed something that was never verified. Don't push; report and stop.
 - **The push is rejected:** stop and report. Say that the merge exists only in `<primary>`. Undo nothing, clean up
   nothing, and don't try again. If the host protects the branch, suggest the route `pull-request`.
@@ -224,16 +241,18 @@ Then the proof that the work has landed. Without it, keep the worktree and the b
 
 | Route | Proof |
 |---|---|
-| `pull-request` | the host says merged, **and** `git merge-base --is-ancestor "<branch>" <head commit the host merged>` exits 0 |
+| `pull-request` | the host says merged, **and** `git merge-base --is-ancestor "<branch>" <commit>` exits 0 for the head commit the host merged, or for `origin/<default>` after a fetch |
 | `local-merge` with `merge` or `rebase` | `git fetch origin`, then `git merge-base --is-ancestor "<branch>" "origin/<default>"` exits 0 |
-| `local-merge` with `squash` | git can't see it. In the run that merged and pushed, the worktree may go. Keep the branch, and say that its content has landed |
+| `local-merge` with `squash` | git can't see it. In the run that merged and pushed, the worktree may go. Keep the branch, local and remote, and say that its content has landed |
 
 **1. The worktree,** when `<wt>` is not `<primary>`:
 
 ```bash
+git -C "<wt>" worktree list
 git -C "<wt>" status --short --ignored
 ```
 
+- Another worktree inside `<wt>`: keep `<wt>` and the branch, and report. Git would delete that one along with it.
 - Changed or untracked files: keep the worktree and the branch, and name the files. If they are only the setup files of
   step 0, say so: this may be the only copy of the team's answers.
 - Ignored files (`!!`) disappear with the worktree, without a warning from git. Dependencies and build output may go.
@@ -258,8 +277,8 @@ git -C "<primary>" push origin --delete "<branch>"
 
 - No `<remote tip>`: the host removed the branch already.
 - It must be the commit that was merged. With `local-merge` an older one will do, when
-  `git -C "<primary>" merge-base --is-ancestor <remote tip> <merged commit>` exits 0. Otherwise keep the branch and
-  report.
+  `git -C "<primary>" merge-base --is-ancestor <remote tip> <verified>` exits 0; if an earlier session merged,
+  `<verified>` is the tip of `<branch>`. Otherwise keep the branch and report.
 - A pull request that builds on this branch: keep the branch and report. Without GitHub, ask the host in its own way, or
   skip this check when it can't tell.
 

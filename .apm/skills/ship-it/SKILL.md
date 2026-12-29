@@ -43,8 +43,18 @@ node "${CLAUDE_SKILL_DIR}/scripts/setup.mjs" status
 ## 1. Find out where the branch stands
 
 Several repos in one folder: ship one repo at a time, the one that holds the work. When more than one does, ask which
-goes first, and start again at this step for the next. When a ticket key was given, look for its branch with
-`git branch --list '*<key>*'` and `git worktree list`, and work in the checkout that has it.
+goes first, and start again at this step for the next. When a ticket key was given, look for its branch first, in each
+repo. This prints the name and, when the branch is checked out, the folder:
+
+```bash
+git branch -i --format='%(refname:short) %(worktreepath)' --list '*<key>*' |
+  grep -iE '^([^ ]*[^a-z0-9 ])?<key>([^0-9]|$)'     # ABC-123 finds feat/abc-123-slug, not feat/ABC-1234-other
+```
+
+- **One branch:** work in its folder. No folder: run `git switch <name>` in the current checkout when nothing is
+  uncommitted there except the setup files of step 0. Otherwise ask.
+- **Several:** ask which one.
+- **None:** use the current branch only if its own commits or its spec name the ticket. Otherwise ask.
 
 From inside the repo:
 
@@ -96,9 +106,10 @@ with `git fetch origin pull/<number>/head` (GitLab: `merge-requests/<number>/hea
 with the head commit it reports, and ask when you don't have that commit. Then:
 
 - `git merge-base --is-ancestor <headRefOid> HEAD` exits 0: merged. The commits since then are
-  `git log --oneline <headRefOid>..HEAD --not origin/<default>`. One exception: `<headRefOid>` is in `origin/<default>`
-  too, and `git rev-list --first-parent HEAD` doesn't list it. This branch only got it from `<default>`: ignore that
-  pull request.
+  `git log --oneline <headRefOid>..HEAD --not origin/<default>`. One exception, for a new branch under an old name that
+  only got `<headRefOid>` from `<default>`: ignore that pull request when all three hold. HEAD is another commit than
+  `origin/<default>`, `git merge-base --is-ancestor <headRefOid> origin/<default>` exits 0, and
+  `git rev-list --first-parent HEAD | grep <headRefOid>` prints nothing.
 - `git merge-base --is-ancestor HEAD <headRefOid>` exits 0: merged, and nothing new here.
 - Neither: that pull request was other work under the same name. Ignore it.
 
