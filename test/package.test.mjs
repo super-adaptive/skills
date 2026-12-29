@@ -37,3 +37,9 @@ test('the pinned Mermaid hash is the one of the published file', () => {
   const hash = createHash('sha384').update(readFileSync(join(root, 'node_modules/mermaid/dist/mermaid.min.js'))).digest('base64')
   assert.ok(page.includes(`sha384-${hash}`))
 })
+
+test('ship-it writes the pending file the retrospective reads', () => {
+  const keys = (path) => Object.keys(JSON.parse(read(path).match(/```json\n([\s\S]*?)```/)[1]))
+  const written = keys('.apm/skills/ship-it/references/finishing.md')
+  assert.deepEqual(written, keys('.apm/skills/retrospective/references/delivery-integration.md'))
+})
