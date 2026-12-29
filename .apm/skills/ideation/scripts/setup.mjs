@@ -95,6 +95,13 @@ const printable = (text) =>
 const refusal = (path, root) =>
   `${printable(path)}: other users own it or can change it. To use it anyway, pass --root ${shellPath(printable(root))}`
 
+// The first one is the nearest, so that is the one to settle first.
+let skipped = null
+function skip(path, root) {
+  console.error(`Skipped ${refusal(path, root)}`)
+  skipped ??= path
+}
+
 // The repository, or the current folder without one. What lies above it may be someone else's.
 const boundary = (cwd) => git(cwd, 'rev-parse', '--show-toplevel') || cwd
 const isWithin = (top, dir) => !relative(top, dir).startsWith('..')
@@ -109,7 +116,7 @@ function findRoot(cwd) {
     const path = join(dir, CONFIG_DIR, 'config.json')
     if (existsSync(path)) {
       if (isWithin(top, dir) || isOwn(dir, dirname(path), path)) return dir
-      console.error(`Skipped ${refusal(path, dir)}`)
+      skip(path, dir)
     }
     if (dirname(dir) === dir) break
   }
@@ -163,7 +170,7 @@ function shipProblems(ship = {}) {
     .map(([key, [, expected]]) => `ship.${key} must be ${expected}`)
 }
 
-function problems(config) {
+function sharedProblems(config) {
   const found = []
   const { hierarchy, refineUpTo } = config.tickets ?? {}
   if (hierarchy !== undefined && (!Array.isArray(hierarchy) || !hierarchy.length || hierarchy.some((level) => typeof level !== 'string'))) {
@@ -175,8 +182,12 @@ function problems(config) {
   if (framework !== undefined && !SPEC_FRAMEWORKS.includes(framework)) {
     found.push(`specs.framework must be one of ${SPEC_FRAMEWORKS.join(', ')}`)
   }
-  return [...found, ...shipProblems(config.ship)]
+  return found
 }
+
+const problems = (config) => [...sharedProblems(config), ...shipProblems(config.ship)]
+// Only ship-it uses the ship settings, so a mistake there doesn't stop the other skills.
+const blocking = (config) => (skill === 'ship-it' ? problems(config) : sharedProblems(config))
 
 function missing(config) {
   return (REQUIRED[skill]?.(config) ?? []).filter((path) => {
@@ -251,19 +262,21 @@ function status(root) {
   const found = existsSync(join(projectSkill, 'SKILL.md'))
   // Any copy inside the project counts as project-local: APM may have put it in .agents/skills instead.
   const fromProject = isWithin(realpathSync(root), skillDir)
-  const skipped = found && !fromProject && foreignCopy(root)
-  if (skipped) console.error(`Skipped ${refusal(projectSkill, root)}`)
-  const present = found && !skipped
+  const foreign = found && !fromProject && foreignCopy(root)
+  if (foreign) skip(projectSkill, root)
+  const present = found && !foreign
   const absent = missing(config)
   return {
     skill,
     root,
     local: present || fromProject,
-    ready: (present || fromProject) && absent.length === 0 && problems(config).length === 0,
+    ready: (present || fromProject) && absent.length === 0 && blocking(config).length === 0,
     // A personal skill hides a project skill of the same name, so this copy has to hand over by itself.
     handOverTo: present && !fromProject ? join(projectSkill, 'SKILL.md') : null,
     version: versionOf(skillDir),
     projectVersion: present ? versionOf(projectSkill) : fromProject ? versionOf(skillDir) : null,
+    // A config or skill copy that didn't count, because other users own it or can change it.
+    skipped,
     configPath: join(root, CONFIG_DIR, 'config.json'),
     config,
     missing: absent,

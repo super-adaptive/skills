@@ -13,9 +13,17 @@ Everything lands in the project:
 
 ## Interview
 
-Ask only for what `missing` lists, one question at a time, in the user's language. `detected` holds hints: propose
+First settle `skipped`, if it isn't null. It names a config or skill copy outside the repository that didn't count,
+because other users own it or can change it. Show the path and ask whose it is:
+
+- The user's or the team's: let them correct the owner and permissions, and run `status` again. If they want to use it
+  as it is, pass `--root <folder>`, the folder that holds `.super-adaptive` or `.claude`, to every `setup.mjs` call.
+- Someone else's, or they don't know it: leave it alone and go on without it.
+
+Then ask only for what `missing` lists, one question at a time, in the user's language. `detected` holds hints: propose
 what it suggests and let the user confirm, rather than asking an open question. If the user says "just pick", take the
-defaults and say which ones you took.
+defaults and say which ones you took. `problems` lists settings with a wrong value: correct every one of them with the
+user too, because `install` refuses the config as long as one is left.
 
 | Setting | Question | Hints and default |
 |---|---|---|
@@ -33,9 +41,13 @@ defaults and say which ones you took.
 
 Check commands come from the repository: its scripts, build files and CI. Never invent one. Found none: ask.
 
+For `ship-it` with a ticket system, ask one thing more that `missing` doesn't list, unless the config has it: which
+status does a ticket get when the pull request opens (`tickets.statuses.inReview`, only with the route `pull-request`)
+and when the work is merged (`tickets.statuses.done`)? Propose names you read from the system, if you can. Skipping is
+fine, but say that `ship-it` then leaves tickets where they are.
+
 Optional, only when the user brings it up: `tickets.project` (the key), `tickets.statuses.refined` (the status a ticket
-gets after refinement), `tickets.statuses.inReview` and `tickets.statuses.done` (the statuses it gets when shipping
-opens a pull request and when the work is merged), `ship.beforeMerge` and `ship.afterMerge` (lists of
+gets after refinement), `ship.beforeMerge` and `ship.afterMerge` (lists of
 `{ "run": "...", "when": ["glob"] }`, run around the merge; without `when` they always run), `ship.protectedPaths`
 (globs of extra files that judge a change, so a person approves edits to them; globs count from the folder that holds
 the config), `featureMap` (path of the file listing the product's end-to-end flows),
@@ -79,7 +91,7 @@ Tell the user in one or two sentences what was installed and that committing `.c
 - **Several repos in one folder** (`layout` is `several-repos`): the config and the skill go in the parent folder, where
   the session starts. That folder is usually not in git, so say that teammates have to run the setup once themselves.
   Outside a repository a config or skill copy only counts when it and its folder are the user's own and not writable
-  for everyone; `status` names one it skipped, and `--root <folder>` uses it anyway. Let the user decide that.
+  for everyone; otherwise `status` names it in `skipped`.
 - **The project copy is older** than the one that is running (`projectVersion` below `version`): mention it once and
   offer `install --update`. It overwrites local edits to the skill, so check `git diff` and `git log` on the folder
   first. When APM manages the copy, use `apm update` instead.

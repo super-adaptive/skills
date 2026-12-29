@@ -126,9 +126,11 @@ test('above the repository, a config that anyone can change is skipped with a me
     const { json, stderr } = setup(web, ['status'])
     assert.equal(json.root, web)
     assert.equal(json.handOverTo, null)
+    assert.equal(json.skipped, join(parent, '.super-adaptive/config.json'))
     assert.equal(stderr.trim().split('\n').length, 1)
     assert.ok(stderr.includes(join(parent, '.super-adaptive/config.json')) && stderr.includes('--root'), stderr)
-    assert.equal(setup(web, ['status', '--root', parent]).json.root, parent)
+    const forced = setup(web, ['status', '--root', parent]).json
+    assert.deepEqual([forced.root, forced.skipped], [parent, null])
   }
 })
 
@@ -139,6 +141,7 @@ test('above the repository, a config the group can change still counts', () => {
   for (const path of ['', '.super-adaptive', '.super-adaptive/config.json']) chmodSync(join(parent, path), 0o775)
   const { json, stderr } = setup(web, ['status'])
   assert.equal(json.root, parent)
+  assert.equal(json.skipped, null)
   assert.equal(stderr, '')
 })
 
@@ -188,6 +191,7 @@ test('above the repository, a skill copy that anyone can change is not followed 
     const { json, stderr } = setup(web, ['status'])
     assert.equal(json.root, parent)
     assert.deepEqual([json.handOverTo, json.local, json.ready, json.projectVersion], [null, false, false, null])
+    assert.equal(json.skipped, join(parent, '.claude/skills/refine'))
     assert.match(stderr, /^Skipped .*--root.*\n$/)
     for (const args of [[], ['--update']]) {
       const result = install(web, { language: 'en' }, { args })
@@ -244,6 +248,23 @@ test('ship settings that are not an object are refused', () => {
     const result = install(repo(), { ship }, { skill: 'ship-it' })
     assert.equal(result.status, 1)
     assert.match(result.stderr, /ship must be an object/)
+  }
+})
+
+test('wrong ship settings in an existing config stop only ship-it, but no skill installs on top of them', () => {
+  for (const ship of [{ ...SHIP, route: 'push' }, 'pull-request']) {
+    const dir = repo()
+    install(dir, { ...FULL, ship: SHIP })
+    install(dir, {}, { skill: 'ship-it' })
+    const path = join(dir, '.super-adaptive/config.json')
+    writeFileSync(path, JSON.stringify({ ...FULL, ship }))
+    const refine = setup(dir, ['status']).json
+    assert.equal(refine.ready, true)
+    assert.match(refine.problems.join(), /^ship/)
+    assert.equal(setup(dir, ['status'], { skill: 'ship-it' }).json.ready, false)
+    assert.equal(install(dir, {}).status, 1)
+    writeFileSync(path, JSON.stringify({ ...FULL, specs: { ...FULL.specs, framework: 'other' } }))
+    assert.equal(setup(dir, ['status']).json.ready, false)
   }
 })
 
