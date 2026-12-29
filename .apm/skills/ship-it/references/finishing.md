@@ -57,6 +57,9 @@ Follow "Cleaning up" in `references/landing.md`.
 Only when the `retrospective` skill is available in this project or to this user, there is a `<before>`, and no pending
 file or report for this `<after>` exists yet. Otherwise skip this without a word.
 
+`<retrospective>` below is the name of that skill in your skill list: `retrospective`, or with the plugin's name in front,
+as in `super-adaptive:retrospective`. When both are there, use `retrospective`.
+
 1. Write `<retro>/pending/<runId>.json`, where `<retro>` is the absolute path of `$RETRO_HOME`, or of
    `~/.claude/retrospective` when that isn't set. Create `<retro>/pending` and `<retro>/logs` first.
 
@@ -82,7 +85,7 @@ file or report for this `<after>` exists yet. Otherwise skip this without a word
 
 2. Ask: "Run a retrospective over this run?"
    - **Yes, now:** start it in a fresh context, in the background:
-     `cd "<primary>" && claude -p "/retrospective --run <runId> --confirmed" > "<retro>/logs/<runId>.log" 2>&1 &`
-   - **Later:** leave the file; `/retrospective` picks it up.
+     `cd "<primary>" && claude -p "/<retrospective> --run <runId> --confirmed" > "<retro>/logs/<runId>.log" 2>&1 &`
+   - **Later:** leave the file; `/<retrospective>` picks it up.
    - **Skip:** delete the file.
-3. With no one to ask, leave the file and end with "Retrospective ready: /retrospective --run <runId>".
+3. With no one to ask, leave the file and end with "Retrospective ready: /<retrospective> --run <runId>".

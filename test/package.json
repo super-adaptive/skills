@@ -1,0 +1,9 @@
+{
+  "name": "super-adaptive-skills-tests",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "mermaid": "13.0.0",
+    "playwright": "1.63.0"
+  }
+}

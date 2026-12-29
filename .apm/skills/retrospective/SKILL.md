@@ -39,7 +39,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/setup.mjs" status
 
 ## 1. Pick the run and confirm
 
-1. Arguments: `--run <runId>`, or ticket keys (`/retrospective ABC-1,ABC-2`), and optionally `--confirmed`.
+1. Arguments: `--run <runId>`, or ticket keys (`ABC-1,ABC-2`), and optionally `--confirmed`.
 2. Without arguments, list `$RETRO_HOME/pending/*.json` whose `project` is this project. None: ask which tickets to look
    back on.
 3. Read the pending file. Its shape is in `references/delivery-integration.md`. With ticket keys only, work out the

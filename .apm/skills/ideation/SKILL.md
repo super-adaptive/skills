@@ -104,7 +104,8 @@ The user decides when it is done. Then:
 
 1. Reread the document as someone who wasn't there, and fix what they wouldn't follow. Turn the diagrams into Mermaid.
 2. List under "Open questions" what is still vague, missing or contradictory. Don't smooth it over.
-3. Say where the document is, and that `/refine <path>` takes it from there.
+3. Say where the document is, and that `/refine <path>` takes it from there. Use the name your skill list has: a plugin
+   puts its own name in front, as in `/super-adaptive:refine`.
 
 If the user asks for tickets, a spec or code halfway, finish the document first in its current state and then point to
 refine or do what they ask.

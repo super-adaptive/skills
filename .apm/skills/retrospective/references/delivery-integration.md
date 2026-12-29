@@ -3,6 +3,9 @@
 The retrospective works best when the skill that ships the work offers it, right after the merge. Add this as the last
 step of that skill (a `/ship-it`, `/release` or similar), after the merge to the default branch succeeded.
 
+Installed as a plugin, this skill has the plugin's name in front. Then write `/super-adaptive:retrospective` wherever this
+page says `/retrospective`.
+
 ```markdown
 ## Last step: offer a retrospective
 

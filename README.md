@@ -165,15 +165,16 @@ and hash. Where that is blocked, the agent sends drawings as SVG instead. Protot
 .apm/skills/<skill>/   the skills: this is what gets installed
 shared/                files every skill carries a copy of; edit them here, then run npm run sync
 scripts/               repository tooling
-test/                  tests, including the canvas in a real browser
+test/                  tests, including the canvas in a real browser, with the only npm dependencies
 ```
 
 ```bash
-npm ci
-npx playwright install chromium
+(cd test && npm ci && npx playwright install chromium)
 npm test
 apm install --target claude   # try the skills in this repository; also refreshes apm.lock.yaml
 ```
+
+Keep dependencies and lockfiles out of the root: Claude Code would install them for everyone who installs the plugin.
 
 ## Release
 

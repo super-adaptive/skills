@@ -14,8 +14,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: test/package-lock.json
       - run: npm ci
+        working-directory: test
       - run: npx playwright install --with-deps chromium
+        working-directory: test
       - run: npm test
   package:
     runs-on: ubuntu-latest
