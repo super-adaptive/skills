@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -110,6 +110,55 @@ test('a parent folder with several repos is one project, also from inside a repo
   assert.deepEqual(detected.ticketKeys, [{ key: 'ABC', count: 1 }])
   install(parent, FULL)
   assert.equal(setup(join(parent, 'web'), ['status']).json.root, parent)
+})
+
+test('above the repository, a config that anyone can change is skipped with a message', () => {
+  for (const loose of ['', '.super-adaptive', '.super-adaptive/config.json']) {
+    const parent = folder()
+    const web = repo(join(parent, 'web'))
+    install(parent, FULL)
+    chmodSync(join(parent, loose), 0o777)
+    const { json, stderr } = setup(web, ['status'])
+    assert.equal(json.root, web)
+    assert.equal(json.handOverTo, null)
+    assert.equal(stderr.trim().split('\n').length, 1)
+    assert.ok(stderr.includes(join(parent, '.super-adaptive/config.json')) && stderr.includes('--root'), stderr)
+    assert.equal(setup(web, ['status', '--root', parent]).json.root, parent)
+  }
+})
+
+test('above the repository, a config the group can change still counts', () => {
+  const parent = folder()
+  const web = repo(join(parent, 'web'))
+  install(parent, FULL)
+  for (const path of ['', '.super-adaptive', '.super-adaptive/config.json']) chmodSync(join(parent, path), 0o775)
+  const { json, stderr } = setup(web, ['status'])
+  assert.equal(json.root, parent)
+  assert.equal(stderr, '')
+})
+
+test('inside the repository, and in the current folder without one, permissions change nothing', () => {
+  const top = repo()
+  mkdirSync(join(top, 'src'))
+  const plain = folder()
+  for (const [root, cwd] of [[top, join(top, 'src')], [plain, plain]]) {
+    install(root, FULL)
+    chmodSync(root, 0o777)
+    const { json, stderr } = setup(cwd, ['status'])
+    assert.equal(json.root, root)
+    assert.equal(json.config.language, 'nl')
+    assert.equal(stderr, '')
+  }
+})
+
+test('without a repository, a loose config above the current folder is skipped', () => {
+  const parent = folder()
+  mkdirSync(join(parent, 'sub'))
+  install(parent, FULL)
+  chmodSync(parent, 0o777)
+  const { json, stderr } = setup(join(parent, 'sub'), ['status'])
+  assert.equal(json.root, join(parent, 'sub'))
+  assert.match(stderr, /--root/)
 })
 
 test('the retrospective needs only the ticket system and its access', () => {

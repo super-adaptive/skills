@@ -7,7 +7,9 @@
 //
 // Canonical source: shared/scripts/setup.mjs. The copies inside the skills are generated.
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync,
+} from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -72,15 +74,35 @@ function childRepos(dir) {
     .sort()
 }
 
+// The config holds commands that get run, so one that another user could have planted doesn't count. Group access is
+// fine: that is what umask 002 gives. Windows has no owner to compare.
+function isOwn(...paths) {
+  if (!process.getuid) return true
+  try {
+    return paths.every((path) => {
+      const { uid, mode } = statSync(path)
+      return uid === process.getuid() && !(mode & 0o002)
+    })
+  } catch {
+    return false
+  }
+}
+
 // The nearest folder that is already configured, else the git root, else the current folder. The search stops at the
-// home folder, so a stray config there never claims every project.
+// home folder, so a stray config there never claims every project. Above the repository the config must be the user's own.
 function findRoot(cwd) {
   const home = realpathSync(homedir())
+  const top = git(cwd, 'rev-parse', '--show-toplevel') || cwd
   for (let dir = cwd; dir !== home; dir = dirname(dir)) {
-    if (existsSync(join(dir, CONFIG_DIR, 'config.json'))) return dir
+    const path = join(dir, CONFIG_DIR, 'config.json')
+    if (existsSync(path)) {
+      const inside = !relative(top, dir).startsWith('..')
+      if (inside || isOwn(dir, dirname(path), path)) return dir
+      console.error(`Skipped ${path}: other users own it or can change it. To use it anyway, pass --root '${dir}'`)
+    }
     if (dirname(dir) === dir) break
   }
-  return git(cwd, 'rev-parse', '--show-toplevel') || cwd
+  return top
 }
 
 function versionOf(dir) {

@@ -78,6 +78,8 @@ Tell the user in one or two sentences what was installed and that committing `.c
   `install` for the config only; it leaves an existing copy alone.
 - **Several repos in one folder** (`layout` is `several-repos`): the config and the skill go in the parent folder, where
   the session starts. That folder is usually not in git, so say that teammates have to run the setup once themselves.
+  Outside a repository a config only counts when it and its folder are the user's own and not writable for everyone;
+  `status` names one it skipped, and `--root <folder>` uses it anyway. Let the user decide that.
 - **The project copy is older** than the one that is running (`projectVersion` below `version`): mention it once and
   offer `install --update`. It overwrites local edits to the skill, so check `git diff` and `git log` on the folder
   first. When APM manages the copy, use `apm update` instead.
