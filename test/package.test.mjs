@@ -1,0 +1,39 @@
+// What APM and the agent need to find the skills: names, descriptions, versions and files that exist.
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { test } from 'node:test'
+
+const root = resolve(import.meta.dirname, '..')
+const read = (path) => readFileSync(join(root, path), 'utf8')
+const version = read('apm.yml').match(/^version:\s*(\S+)/m)[1]
+
+for (const skill of readdirSync(join(root, '.apm/skills'))) {
+  test(`${skill} is a valid skill`, () => {
+    const source = read(`.apm/skills/${skill}/SKILL.md`)
+    const front = source.match(/^---\n([\s\S]*?)\n---\n/)[1]
+    assert.equal(front.match(/^name:\s*(\S+)/m)[1], skill)
+    const description = front.match(/^description:\s*(.+)/m)[1]
+    assert.ok(description.length > 100 && description.length <= 1024, `description has ${description.length} characters`)
+    assert.equal(front.match(/^\s+version:\s*"?([^"\s]+)/m)[1], version)
+    assert.ok(source.split('\n').length < 500)
+  })
+
+  test(`${skill} only points at files it ships`, () => {
+    const folder = join(root, '.apm/skills', skill)
+    const texts = ['SKILL.md', ...readdirSync(join(folder, 'references')).map((f) => `references/${f}`)]
+    for (const file of texts) {
+      const source = readFileSync(join(folder, file), 'utf8')
+      for (const [path] of source.matchAll(/(?<![\w/.-])(references|scripts|assets)\/[\w-]+\.\w+/g)) {
+        assert.ok(existsSync(join(folder, path)), `${skill}/${file} mentions ${path}`)
+      }
+    }
+  })
+}
+
+test('the pinned Mermaid hash is the one of the published file', () => {
+  const page = read('.apm/skills/refine/assets/canvas.js')
+  const hash = createHash('sha384').update(readFileSync(join(root, 'node_modules/mermaid/dist/mermaid.min.js'))).digest('base64')
+  assert.ok(page.includes(`sha384-${hash}`))
+})

@@ -1,3 +1,89 @@
 # Super Adaptive skills
 
-Agent skills for working the Super Adaptive way.
+Agent skills for working the Super Adaptive way: describe work at the level of the intent, and work the details out
+together with an agent. Packaged for [APM](https://microsoft.github.io/apm/) and written for Claude Code.
+
+| Skill | For | Leaves behind |
+|---|---|---|
+| [`ideation`](.apm/skills/ideation/SKILL.md) | Someone with a half-formed idea. You talk, by voice if you like; the agent mirrors it back with diagrams and asks questions only when you invite them. | An idea document |
+| [`refine`](.apm/skills/refine/SKILL.md) | A product owner and a team. The agent leads the refinement on a shared canvas in the browser, with questions, diagrams and clickable prototypes. | An approved spec in the repository, and tidied tickets |
+
+```mermaid
+flowchart LR
+  idea([Rough idea]) --> ideation --> doc[Idea document]
+  doc --> refine
+  ticket[Ticket] --> refine
+  refine --> spec[Spec in the repository]
+  refine --> status[Tickets: status and a link]
+  spec --> build([Build])
+```
+
+## Install
+
+In a project, with [APM](https://microsoft.github.io/apm/getting-started/installation/):
+
+```bash
+apm install super-adaptive/skills --target claude
+```
+
+Or for yourself, in every project:
+
+```bash
+apm install -g super-adaptive/skills --target claude
+```
+
+You need Node 20.12 or later. Then start Claude Code in the repository you work in, or in a folder that holds several
+cloned repositories:
+
+```
+/ideation
+/refine ABC-123
+```
+
+## The first run
+
+A skill needs to know how your team works. The first time, it looks around, asks what it can't find out (ticket system
+and levels, spec framework, where idea documents go), and installs a version in the project:
+
+```mermaid
+flowchart TB
+  call["/refine ABC-123"] --> check{Project has its own<br/>version and config?}
+  check -- yes --> work[Refine with the team's settings]
+  check -- no --> ask[A few questions] --> install[Copy the skill, write the config] --> work
+```
+
+| Path | What it is |
+|---|---|
+| `.claude/skills/<skill>/` | the project's own copy; it wins over your personal one |
+| `.super-adaptive/config.json` | the team's answers, shared by all skills |
+| `.super-adaptive/sessions/` | canvas sessions; ignored by git |
+
+Commit the first two and the whole team has the same setup. The config never holds passwords or tokens: the skills use
+the MCP server or command-line tool you are already signed in to.
+
+Supported spec frameworks: [OpenSpec](https://github.com/Fission-AI/OpenSpec),
+[superpowers](https://github.com/obra/superpowers) and plain Markdown.
+
+## The refinement canvas
+
+A small Node server without dependencies, on `127.0.0.1` only. The server sends nothing anywhere: its data stays on the laptop that runs it.
+The page loads one thing from outside: the [Mermaid](https://mermaid.js.org) library from jsDelivr, pinned to a version
+and hash. Where that is blocked, the agent sends drawings as SVG instead. Prototypes run sealed off, without network.
+
+## Develop
+
+```
+.apm/skills/<skill>/   the skills: this is what gets installed
+shared/                files every skill carries a copy of; edit them here, then run npm run sync
+scripts/               repository tooling
+test/                  tests, including the canvas in a real browser
+```
+
+```bash
+npm ci
+npx playwright install chromium
+npm test
+apm install --target claude   # try the skills in this repository; also refreshes apm.lock.yaml
+```
+
+To release, set the same version in `apm.yml` and in every `SKILL.md`, then tag the commit `v<version>`.

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Refinement</title>
+    <link rel="stylesheet" href="/canvas.css" />
+  </head>
+  <body>
+    <main id="viewport"><div id="world"></div></main>
+    <header id="title"></header>
+    <button id="show-me" hidden></button>
+    <footer id="bar">
+      <p id="agent" role="status"><span id="agent-dot"></span><span id="agent-text"></span></p>
+      <form id="say">
+        <input id="say-text" autocomplete="off" />
+        <button type="submit"></button>
+      </form>
+      <div id="zoom">
+        <button id="zoom-out" type="button">−</button>
+        <button id="zoom-fit" type="button"></button>
+        <button id="zoom-in" type="button">+</button>
+      </div>
+    </footer>
+    <script src="/canvas.js"></script>
+  </body>
+</html>

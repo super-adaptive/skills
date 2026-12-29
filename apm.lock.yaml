@@ -1,0 +1,181 @@
+lockfile_version: '4'
+apm_version: 1.0.1
+manifest_targets: []
+dependencies: []
+deployments:
+- kind: project-relative
+  target: claude
+  value: .claude/skills/ideation
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/ideation/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:e9b8aa6fb56b6249e88c770d16648e434f600fae447bd8057d2aee5c05739c00
+- kind: project-relative
+  target: claude
+  value: .claude/skills/ideation/references/idea-document.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:4173697eab73a01622794d60685c9cfb7e1deb014cd2a3c6b5d590f8427593c7
+- kind: project-relative
+  target: claude
+  value: .claude/skills/ideation/references/setup.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:f64b43e833327a5ffb8f2e272fb9c713b44ab8e4f46c2fa1d7ecc2162fe65011
+- kind: project-relative
+  target: claude
+  value: .claude/skills/ideation/scripts/setup.mjs
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:4892fb3a6a2dad53d27c61b460dfd06362f75850af0a82ae29c36b3c69e51dc0
+- kind: project-relative
+  target: claude
+  value: .claude/skills/refine
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/refine/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:8be513d490eebfe3dd7598e639cc13b7b2eb22e22f56ab72dc90f4d72666a91e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/refine/assets/canvas.css
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:9202928a1ef1d2fe339e603b6a6183cdff6174dbf2240c60d95aadd023139d25
+- kind: project-relative
+  target: claude
+  value: .claude/skills/refine/assets/canvas.html
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:6ef357e3b92ff663f5edf3ca5611ee0c1a49020b9336d657794bcd1c87fb5c61
+- kind: project-relative
+  target: claude
+  value: .claude/skills/refine/assets/canvas.js
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:b0ea70ad65988b33d140553fa86f198ed23d33b4980f40ffddbf966f03d3887f
+- kind: project-relative
+  target: claude
+  value: .claude/skills/refine/references/canvas.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:bb30ec0bb6d1b61ea39e09480fb0b7a7ab6a647bfa9a88f7298f83abdfca60c7
+- kind: project-relative
+  target: claude
+  value: .claude/skills/refine/references/setup.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:f64b43e833327a5ffb8f2e272fb9c713b44ab8e4f46c2fa1d7ecc2162fe65011
+- kind: project-relative
+  target: claude
+  value: .claude/skills/refine/references/specs.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:15892684663ae6c4d773116ee64e1da10b89194d090069302f05b29ccaf9cfc0
+- kind: project-relative
+  target: claude
+  value: .claude/skills/refine/references/tickets.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:c1853fd97421e830022cdb4d0e82c63849f8bc0dab188c7ee6cb3775d1729122
+- kind: project-relative
+  target: claude
+  value: .claude/skills/refine/scripts/canvas.mjs
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:ace95eb791c3df733328bbbd3a8d80368e07b239e046b3f9a308233e41c7a804
+- kind: project-relative
+  target: claude
+  value: .claude/skills/refine/scripts/setup.mjs
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:4892fb3a6a2dad53d27c61b460dfd06362f75850af0a82ae29c36b3c69e51dc0
+local_deployed_files:
+- .claude/skills/ideation
+- .claude/skills/ideation/SKILL.md
+- .claude/skills/ideation/references/idea-document.md
+- .claude/skills/ideation/references/setup.md
+- .claude/skills/ideation/scripts/setup.mjs
+- .claude/skills/refine
+- .claude/skills/refine/SKILL.md
+- .claude/skills/refine/assets/canvas.css
+- .claude/skills/refine/assets/canvas.html
+- .claude/skills/refine/assets/canvas.js
+- .claude/skills/refine/references/canvas.md
+- .claude/skills/refine/references/setup.md
+- .claude/skills/refine/references/specs.md
+- .claude/skills/refine/references/tickets.md
+- .claude/skills/refine/scripts/canvas.mjs
+- .claude/skills/refine/scripts/setup.mjs
+local_deployed_file_hashes:
+  .claude/skills/ideation/SKILL.md: sha256:e9b8aa6fb56b6249e88c770d16648e434f600fae447bd8057d2aee5c05739c00
+  .claude/skills/ideation/references/idea-document.md: sha256:4173697eab73a01622794d60685c9cfb7e1deb014cd2a3c6b5d590f8427593c7
+  .claude/skills/ideation/references/setup.md: sha256:f64b43e833327a5ffb8f2e272fb9c713b44ab8e4f46c2fa1d7ecc2162fe65011
+  .claude/skills/ideation/scripts/setup.mjs: sha256:4892fb3a6a2dad53d27c61b460dfd06362f75850af0a82ae29c36b3c69e51dc0
+  .claude/skills/refine/SKILL.md: sha256:8be513d490eebfe3dd7598e639cc13b7b2eb22e22f56ab72dc90f4d72666a91e
+  .claude/skills/refine/assets/canvas.css: sha256:9202928a1ef1d2fe339e603b6a6183cdff6174dbf2240c60d95aadd023139d25
+  .claude/skills/refine/assets/canvas.html: sha256:6ef357e3b92ff663f5edf3ca5611ee0c1a49020b9336d657794bcd1c87fb5c61
+  .claude/skills/refine/assets/canvas.js: sha256:b0ea70ad65988b33d140553fa86f198ed23d33b4980f40ffddbf966f03d3887f
+  .claude/skills/refine/references/canvas.md: sha256:bb30ec0bb6d1b61ea39e09480fb0b7a7ab6a647bfa9a88f7298f83abdfca60c7
+  .claude/skills/refine/references/setup.md: sha256:f64b43e833327a5ffb8f2e272fb9c713b44ab8e4f46c2fa1d7ecc2162fe65011
+  .claude/skills/refine/references/specs.md: sha256:15892684663ae6c4d773116ee64e1da10b89194d090069302f05b29ccaf9cfc0
+  .claude/skills/refine/references/tickets.md: sha256:c1853fd97421e830022cdb4d0e82c63849f8bc0dab188c7ee6cb3775d1729122
+  .claude/skills/refine/scripts/canvas.mjs: sha256:ace95eb791c3df733328bbbd3a8d80368e07b239e046b3f9a308233e41c7a804
+  .claude/skills/refine/scripts/setup.mjs: sha256:4892fb3a6a2dad53d27c61b460dfd06362f75850af0a82ae29c36b3c69e51dc0
