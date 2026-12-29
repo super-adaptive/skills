@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -159,6 +161,49 @@ test('without a repository, a loose config above the current folder is skipped',
   const { json, stderr } = setup(join(parent, 'sub'), ['status'])
   assert.equal(json.root, join(parent, 'sub'))
   assert.match(stderr, /--root/)
+})
+
+test('the message about a skipped config is safe to copy and stays on one line', () => {
+  const parent = join(folder(), "it's $(id)\n\u001b[31mred")
+  const web = repo(join(parent, 'web'))
+  install(parent, FULL)
+  chmodSync(parent, 0o777)
+  const { stderr } = setup(web, ['status'])
+  assert.ok(stderr.includes("it'\\''s $(id)"), stderr)
+  assert.doesNotMatch(stderr.trimEnd(), /\p{Cc}/u)
+})
+
+test('above the repository, a skill copy that anyone can change is not followed or replaced', () => {
+  for (const loose of ['.claude', '.claude/skills', '.claude/skills/refine', '.claude/skills/refine/SKILL.md']) {
+    const parent = folder()
+    const web = repo(join(parent, 'web'))
+    install(parent, FULL)
+    const file = join(parent, '.claude/skills/refine/SKILL.md')
+    assert.equal(setup(web, ['status']).json.handOverTo, file)
+    writeFileSync(file, 'planted')
+    chmodSync(join(parent, loose), 0o777)
+    const { json, stderr } = setup(web, ['status'])
+    assert.equal(json.root, parent)
+    assert.deepEqual([json.handOverTo, json.local, json.ready, json.projectVersion], [null, false, false, null])
+    assert.match(stderr, /^Skipped .*--root.*\n$/)
+    for (const args of [[], ['--update']]) {
+      const result = install(web, { language: 'en' }, { args })
+      assert.equal(result.status, 1)
+      assert.match(result.stderr, /--root/)
+    }
+    assert.equal(readFileSync(file, 'utf8'), 'planted')
+    assert.equal(setup(web, ['status']).json.config.language, 'nl')
+    assert.equal(setup(web, ['status', '--root', parent]).json.handOverTo, file)
+  }
+})
+
+test('above the repository, nothing is installed into a folder that anyone can change', () => {
+  const parent = folder()
+  const web = repo(join(parent, 'web'))
+  install(parent, FULL)
+  chmodSync(join(parent, '.claude'), 0o777)
+  assert.equal(install(web, { ideas: { path: 'docs/ideas' } }, { skill: 'ideation' }).status, 1)
+  assert.equal(existsSync(join(parent, '.claude/skills/ideation')), false)
 })
 
 test('the retrospective needs only the ticket system and its access', () => {

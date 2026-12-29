@@ -88,21 +88,40 @@ function isOwn(...paths) {
   }
 }
 
+// Names come from the file system, so one with a line break or an escape code can't be printed as it is.
+const printable = (text) =>
+  text.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, (char) => `\\u{${char.codePointAt(0).toString(16)}}`)
+
+const refusal = (path, root) =>
+  `${printable(path)}: other users own it or can change it. To use it anyway, pass --root ${shellPath(printable(root))}`
+
+// The repository, or the current folder without one. What lies above it may be someone else's.
+const boundary = (cwd) => git(cwd, 'rev-parse', '--show-toplevel') || cwd
+const isWithin = (top, dir) => !relative(top, dir).startsWith('..')
+
 // The nearest folder that is already configured, else the git root, else the current folder. The search stops at the
-// home folder, so a stray config there never claims every project. Above the repository the config must be the user's own.
+// home folder, so a stray config there never claims every project. Above the repository the config must be the user's
+// own.
 function findRoot(cwd) {
   const home = realpathSync(homedir())
-  const top = git(cwd, 'rev-parse', '--show-toplevel') || cwd
+  const top = boundary(cwd)
   for (let dir = cwd; dir !== home; dir = dirname(dir)) {
     const path = join(dir, CONFIG_DIR, 'config.json')
     if (existsSync(path)) {
-      const inside = !relative(top, dir).startsWith('..')
-      if (inside || isOwn(dir, dirname(path), path)) return dir
-      console.error(`Skipped ${path}: other users own it or can change it. To use it anyway, pass --root '${dir}'`)
+      if (isWithin(top, dir) || isOwn(dir, dirname(path), path)) return dir
+      console.error(`Skipped ${refusal(path, dir)}`)
     }
     if (dirname(dir) === dir) break
   }
   return top
+}
+
+// The agent follows the project's copy of the skill, so above the repository it must be the user's own too. The check
+// stops at SKILL.md. A folder on the way there counts even when there is no copy yet: an install would write into it.
+function foreignCopy(root) {
+  if (trusted) return false
+  const parts = ['.claude', 'skills', skill, 'SKILL.md']
+  return !isOwn(...parts.map((_, i) => join(root, ...parts.slice(0, i + 1))).filter(existsSync))
 }
 
 function versionOf(dir) {
@@ -229,9 +248,12 @@ function detect(root) {
 function status(root) {
   const config = readConfig(root)
   const projectSkill = join(root, '.claude', 'skills', skill)
-  const present = existsSync(join(projectSkill, 'SKILL.md'))
+  const found = existsSync(join(projectSkill, 'SKILL.md'))
   // Any copy inside the project counts as project-local: APM may have put it in .agents/skills instead.
-  const fromProject = !relative(realpathSync(root), skillDir).startsWith('..')
+  const fromProject = isWithin(realpathSync(root), skillDir)
+  const skipped = found && !fromProject && foreignCopy(root)
+  if (skipped) console.error(`Skipped ${refusal(projectSkill, root)}`)
+  const present = found && !skipped
   const absent = missing(config)
   return {
     skill,
@@ -264,6 +286,9 @@ function install(root, { config: source, update }) {
   const wrong = problems(config)
   if (wrong.length) fail(wrong.join('\n'))
 
+  if (!isWithin(realpathSync(root), skillDir) && foreignCopy(root)) {
+    fail(`Nothing installed. ${refusal(join(root, '.claude', 'skills', skill), root)}`)
+  }
   const before = status(root)
   const target = join(root, '.claude', 'skills', skill)
   let copied = false
@@ -293,7 +318,9 @@ for (let i = 0; i < rest.length; i++) {
   else if (['--config', '--root'].includes(rest[i]) && rest[i + 1]) options[rest[i].slice(2)] = rest[++i]
   else fail(`Unknown option: ${rest[i]}`)
 }
-const root = options.root ? realpathSync(options.root) : findRoot(realpathSync(process.cwd()))
+const cwd = realpathSync(process.cwd())
+const root = options.root ? realpathSync(options.root) : findRoot(cwd)
+const trusted = Boolean(options.root) || isWithin(boundary(cwd), root)
 
 if (command === 'status') console.log(JSON.stringify(status(root), null, 2))
 else if (command === 'install') console.log(JSON.stringify(install(root, options), null, 2))
