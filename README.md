@@ -1,7 +1,8 @@
 # Super Adaptive skills
 
 Agent skills for working the Super Adaptive way: describe work at the level of the intent, and work the details out
-together with an agent. Packaged for [APM](https://microsoft.github.io/apm/) and written for Claude Code.
+together with an agent. Written for Claude Code, and installable with [APM](https://microsoft.github.io/apm/), as a
+Claude Code plugin or with the [skills CLI](https://github.com/vercel-labs/skills).
 
 | Skill | For | Leaves behind |
 |---|---|---|
@@ -24,16 +25,30 @@ flowchart LR
 
 ## Install
 
-In a project, with [APM](https://microsoft.github.io/apm/getting-started/installation/):
+Pick **one** of these three channels. They all install the same four skills, so with two channels you can get every skill
+twice.
+
+**[APM](https://microsoft.github.io/apm/getting-started/installation/)**, in a project, or with `-g` for yourself in every
+project:
 
 ```bash
 apm install super-adaptive/skills --target claude
+apm install -g super-adaptive/skills --target claude
 ```
 
-Or for yourself, in every project:
+**Claude Code plugin:**
 
 ```bash
-apm install -g super-adaptive/skills --target claude
+claude plugin marketplace add super-adaptive/skills
+claude plugin install super-adaptive@super-adaptive
+```
+
+A plugin puts its name in front of its skills: `/super-adaptive:refine` instead of `/refine`.
+
+**skills CLI:**
+
+```bash
+npx skills add super-adaptive/skills
 ```
 
 You need Node 20.12 or later. Then start Claude Code in the repository you work in, or in a folder that holds several
@@ -160,7 +175,15 @@ npm test
 apm install --target claude   # try the skills in this repository; also refreshes apm.lock.yaml
 ```
 
-To release, set the same version in `apm.yml` and in every `SKILL.md`, then tag the commit `v<version>`.
+## Release
+
+1. Set the new version in `apm.yml`, both at the top and in the `marketplace` entry, and in every `SKILL.md`.
+2. Run `apm pack`. It generates `.claude-plugin/marketplace.json`; never edit that file by hand.
+3. Commit `apm.yml`, `marketplace.json` and the `SKILL.md` files together, and tag the commit `v<version>`.
+
+Claude Code compares versions: people who installed the plugin get no update as long as the version stays the same, even
+when the skills changed. CI fails when `marketplace.json` is out of date (`apm pack --check-versions --check-clean`) or
+when a version differs (`npm test`).
 
 ## License
 

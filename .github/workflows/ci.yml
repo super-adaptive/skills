@@ -25,6 +25,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install apm-cli==1.0.1
+      # Fails when marketplace.json is out of date. The versions are compared in test/package.test.mjs.
+      - run: apm pack --check-versions --check-clean
       # Installs the package the way a consumer does, then scans what was deployed.
       - run: |
           mkdir ../consumer && cd ../consumer

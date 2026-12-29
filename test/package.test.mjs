@@ -32,6 +32,13 @@ for (const skill of readdirSync(join(root, '.apm/skills'))) {
   })
 }
 
+// Claude Code gives no update while this version stays the same. `apm pack --check-versions` misses it: for an entry with
+// source ./ it compares the version at the top of apm.yml with itself.
+test('the marketplace offers the version in apm.yml', () => {
+  const { plugins } = JSON.parse(read('.claude-plugin/marketplace.json'))
+  assert.deepEqual(plugins.map((plugin) => plugin.version), [version])
+})
+
 test('the pinned Mermaid hash is the one of the published file', () => {
   const page = read('.apm/skills/refine/assets/canvas.js')
   const hash = createHash('sha384').update(readFileSync(join(root, 'node_modules/mermaid/dist/mermaid.min.js'))).digest('base64')
