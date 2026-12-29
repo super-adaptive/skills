@@ -32,4 +32,5 @@ jobs:
           apm install "$GITHUB_WORKSPACE" --target claude
           test -f .claude/skills/refine/SKILL.md
           test -f .claude/skills/ideation/SKILL.md
+          test -f .claude/skills/retrospective/SKILL.md
           apm audit

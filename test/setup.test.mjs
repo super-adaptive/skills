@@ -111,3 +111,10 @@ test('a parent folder with several repos is one project, also from inside a repo
   install(parent, FULL)
   assert.equal(setup(join(parent, 'web'), ['status']).json.root, parent)
 })
+
+test('the retrospective needs only the ticket system and its access', () => {
+  const dir = repo()
+  assert.deepEqual(setup(dir, ['status'], { skill: 'retrospective' }).json.missing, ['language', 'tickets.system', 'tickets.access'])
+  install(dir, FULL)
+  assert.deepEqual(setup(dir, ['status'], { skill: 'retrospective' }).json.missing, [])
+})

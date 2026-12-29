@@ -27,6 +27,11 @@ const REQUIRED = {
     return paths
   },
   ideation: () => ['language', 'ideas.path'],
+  retrospective: (config) => {
+    const paths = ['language', 'tickets.system']
+    if (get(config, 'tickets.system') !== 'none') paths.push('tickets.access')
+    return paths
+  },
 }
 
 function get(object, path) {
