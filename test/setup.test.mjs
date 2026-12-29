@@ -114,12 +114,15 @@ test('a parent folder with several repos is one project, also from inside a repo
   assert.equal(setup(join(parent, 'web'), ['status']).json.root, parent)
 })
 
+// World-writable, and nothing more open than that needs.
+const looseMode = (path) => (/\.(json|md)$/.test(path) ? 0o602 : 0o702)
+
 test('above the repository, a config that anyone can change is skipped with a message', () => {
   for (const loose of ['', '.super-adaptive', '.super-adaptive/config.json']) {
     const parent = folder()
     const web = repo(join(parent, 'web'))
     install(parent, FULL)
-    chmodSync(join(parent, loose), 0o777)
+    chmodSync(join(parent, loose), looseMode(loose))
     const { json, stderr } = setup(web, ['status'])
     assert.equal(json.root, web)
     assert.equal(json.handOverTo, null)
@@ -145,7 +148,7 @@ test('inside the repository, and in the current folder without one, permissions 
   const plain = folder()
   for (const [root, cwd] of [[top, join(top, 'src')], [plain, plain]]) {
     install(root, FULL)
-    chmodSync(root, 0o777)
+    chmodSync(root, 0o702)
     const { json, stderr } = setup(cwd, ['status'])
     assert.equal(json.root, root)
     assert.equal(json.config.language, 'nl')
@@ -157,7 +160,7 @@ test('without a repository, a loose config above the current folder is skipped',
   const parent = folder()
   mkdirSync(join(parent, 'sub'))
   install(parent, FULL)
-  chmodSync(parent, 0o777)
+  chmodSync(parent, 0o702)
   const { json, stderr } = setup(join(parent, 'sub'), ['status'])
   assert.equal(json.root, join(parent, 'sub'))
   assert.match(stderr, /--root/)
@@ -167,7 +170,7 @@ test('the message about a skipped config is safe to copy and stays on one line',
   const parent = join(folder(), "it's $(id)\n\u001b[31mred")
   const web = repo(join(parent, 'web'))
   install(parent, FULL)
-  chmodSync(parent, 0o777)
+  chmodSync(parent, 0o702)
   const { stderr } = setup(web, ['status'])
   assert.ok(stderr.includes("it'\\''s $(id)"), stderr)
   assert.doesNotMatch(stderr.trimEnd(), /\p{Cc}/u)
@@ -181,7 +184,7 @@ test('above the repository, a skill copy that anyone can change is not followed 
     const file = join(parent, '.claude/skills/refine/SKILL.md')
     assert.equal(setup(web, ['status']).json.handOverTo, file)
     writeFileSync(file, 'planted')
-    chmodSync(join(parent, loose), 0o777)
+    chmodSync(join(parent, loose), looseMode(loose))
     const { json, stderr } = setup(web, ['status'])
     assert.equal(json.root, parent)
     assert.deepEqual([json.handOverTo, json.local, json.ready, json.projectVersion], [null, false, false, null])
@@ -201,7 +204,7 @@ test('above the repository, nothing is installed into a folder that anyone can c
   const parent = folder()
   const web = repo(join(parent, 'web'))
   install(parent, FULL)
-  chmodSync(join(parent, '.claude'), 0o777)
+  chmodSync(join(parent, '.claude'), 0o702)
   assert.equal(install(web, { ideas: { path: 'docs/ideas' } }, { skill: 'ideation' }).status, 1)
   assert.equal(existsSync(join(parent, '.claude/skills/ideation')), false)
 })

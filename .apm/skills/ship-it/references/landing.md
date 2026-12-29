@@ -178,11 +178,14 @@ When the host can tell whether `<default>` is protected, look before you merge: 
 push would simply succeed. On GitHub:
 
 ```bash
-cd "<wt>" && gh api "repos/{owner}/{repo}/branches/<default>" --jq .protected
-gh api "repos/{owner}/{repo}/rules/branches/<default>" --jq '.[].type'
+cd "<wt>" && gh api "repos/{owner}/{repo}/rules/branches/<default>" --jq '.[].type'
+gh api "repos/{owner}/{repo}/branches/<default>" --jq .protected
 ```
 
-`true`, or any rule: stop and suggest the route `pull-request`. Otherwise go on:
+A rule other than `deletion` or `non_fast_forward`: stop and suggest the route `pull-request`. `true` can come from
+those two alone, so then read `gh api "repos/{owner}/{repo}/branches/<default>/protection"`. Stop when it requires pull
+requests, checks, signed commits or linear history, restricts who may push, or locks the branch. `Branch not protected`,
+or only force pushes and deletions blocked, is no reason to stop. Can't read it, or in doubt: ask. Otherwise go on:
 
 ```bash
 git -C "<primary>" merge --ff-only "origin/<default>"
@@ -221,7 +224,7 @@ Then the proof that the work has landed. Without it, keep the worktree and the b
 
 | Route | Proof |
 |---|---|
-| `pull-request` | the host says merged, **and** `git rev-parse "<branch>"` is the head commit that the host merged |
+| `pull-request` | the host says merged, **and** `git merge-base --is-ancestor "<branch>" <head commit the host merged>` exits 0 |
 | `local-merge` with `merge` or `rebase` | `git fetch origin`, then `git merge-base --is-ancestor "<branch>" "origin/<default>"` exits 0 |
 | `local-merge` with `squash` | git can't see it. In the run that merged and pushed, the worktree may go. Keep the branch, and say that its content has landed |
 

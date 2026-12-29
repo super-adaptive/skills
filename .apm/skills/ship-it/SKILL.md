@@ -92,10 +92,13 @@ decides. Setup files from step 0 that stay uncommitted don't count as work here:
 | Anything else | step 2 |
 
 **Merged** by pull request: the host says `MERGED`, and its commit and this branch are in one line of history. Fetch it
-with `git fetch origin pull/<number>/head`, then:
+with `git fetch origin pull/<number>/head` (GitLab: `merge-requests/<number>/head`). A host without such a ref: compare
+with the head commit it reports, and ask when you don't have that commit. Then:
 
 - `git merge-base --is-ancestor <headRefOid> HEAD` exits 0: merged. The commits since then are
-  `git log --oneline <headRefOid>..HEAD --not origin/<default>`.
+  `git log --oneline <headRefOid>..HEAD --not origin/<default>`. One exception: `<headRefOid>` is in `origin/<default>`
+  too, and `git rev-list --first-parent HEAD` doesn't list it. This branch only got it from `<default>`: ignore that
+  pull request.
 - `git merge-base --is-ancestor HEAD <headRefOid>` exits 0: merged, and nothing new here.
 - Neither: that pull request was other work under the same name. Ignore it.
 
