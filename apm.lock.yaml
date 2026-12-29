@@ -254,7 +254,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:ee3c4ccdc2f21a06f7ef54e46c2b238765ae618b3c8788134381079389bef8d5
+  content_hash: sha256:670abb88c737828cbea61b226626160317791c8585b30fef7116633f298ff679
 - kind: project-relative
   target: claude
   value: .claude/skills/ship-it/references/finishing.md
@@ -272,7 +272,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:f728641a20685d3d9d1036e17de74ed50e555595e9e663f0b8a172e9f7762e60
+  content_hash: sha256:40ea9f09f1062e3d8ced4b021cdaa62e192502f87de76c1e2de9051c17d7ae76
 - kind: project-relative
   target: claude
   value: .claude/skills/ship-it/references/setup.md
@@ -348,8 +348,8 @@ local_deployed_file_hashes:
   .claude/skills/retrospective/scripts/harvest.mjs: sha256:6650f9e365c33a725c23d116ee893ef58034e817a9cbaa68c153227bb37fe3bd
   .claude/skills/retrospective/scripts/ledger.mjs: sha256:a3d7a91f8d1d9ad12ff95588b2116ea34f4291d76c309a3eb6d05a1e3e247067
   .claude/skills/retrospective/scripts/setup.mjs: sha256:37ff775a5a0e8add28eec54227410e070c2056b8273722e54c829821616d08be
-  .claude/skills/ship-it/SKILL.md: sha256:ee3c4ccdc2f21a06f7ef54e46c2b238765ae618b3c8788134381079389bef8d5
+  .claude/skills/ship-it/SKILL.md: sha256:670abb88c737828cbea61b226626160317791c8585b30fef7116633f298ff679
   .claude/skills/ship-it/references/finishing.md: sha256:1bd383606a9e534acc935b17a3bf175d2a305125b631d650a5c8a1f2d27205b7
-  .claude/skills/ship-it/references/landing.md: sha256:f728641a20685d3d9d1036e17de74ed50e555595e9e663f0b8a172e9f7762e60
+  .claude/skills/ship-it/references/landing.md: sha256:40ea9f09f1062e3d8ced4b021cdaa62e192502f87de76c1e2de9051c17d7ae76
   .claude/skills/ship-it/references/setup.md: sha256:3cc6c907c845772a20ca5fd0ee549b4c55c48a81f6e33484f1a35a9f7f328f79
   .claude/skills/ship-it/scripts/setup.mjs: sha256:37ff775a5a0e8add28eec54227410e070c2056b8273722e54c829821616d08be

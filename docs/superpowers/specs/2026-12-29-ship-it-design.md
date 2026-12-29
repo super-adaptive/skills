@@ -59,7 +59,8 @@ after the merge.
 2. **Verify:** run `ship.checks`, then replay the evidence from the spec. Three rounds of fixing at most, then stop and
    say what failed and why. Never weaken a check to get past it.
 3. **Protect the checks:** when the branch changes CI, existing checks or the `ship` config, a person approves that
-   part before the merge. New tests next to new behaviour are normal work.
+   part before the merge. For existing tests that means removed, skipped or loosened ones; other edits to tests are
+   normal work, listed in the verification note.
 4. **Land:** commit in the style of the repository, bring in the default branch, check again when that changed the
    branch, then merge by the configured route once everything is green. The agent merges by itself. The pull request or
    merge commit says how the change was verified.

@@ -45,6 +45,7 @@ is neither, so put it in the final report.
 
 - Checks: `npm run lint`, `npm test`, passed on <verified>
 - Evidence: <flow or property>, replayed: <what you saw>
+- Existing tests edited: <file, what changed and why>, or "none"
 - Approved by a person: <files that judge a change, and who approved them>, or "nothing needed approval"
 - Not verified: <what, and why>, or "nothing"
 - Waiting for approval: <the question and the files; only while it is open>

@@ -83,8 +83,8 @@ flowchart LR
 
 It merges by itself, but it stops and asks when it shouldn't decide alone, for example:
 
-- the branch changes the checks themselves (CI, existing tests, lint settings, the `ship` settings): a person approves
-  that diff first
+- the branch changes the checks themselves (CI, lint settings, the `ship` settings), or removes, skips or loosens a test:
+  a person approves that diff first
 - bringing in the default branch gives a conflict
 - the checks still fail after three rounds of fixing
 
@@ -161,3 +161,7 @@ apm install --target claude   # try the skills in this repository; also refreshe
 ```
 
 To release, set the same version in `apm.yml` and in every `SKILL.md`, then tag the commit `v<version>`.
+
+## License
+
+[MIT](LICENSE)

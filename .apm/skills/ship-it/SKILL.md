@@ -171,16 +171,21 @@ Go through the list of step 3 for files that judge a change:
 
 - CI: `.github/workflows/**`, `.github/actions/**`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `Jenkinsfile`,
   `.circleci/**`, and scripts they call
-- existing tests, snapshots and expected results that were changed, moved, skipped or deleted
+- existing tests, snapshots and expected results that were removed, skipped or loosened (see below)
 - settings of tests, coverage, linters and type checks, and the scripts in `package.json` or the build file behind
   `ship.checks`
 - git hooks (`.husky/**`, `lefthook.yml`, `.pre-commit-config.yaml`), `CODEOWNERS` and review rules
 - the `ship` settings in `.super-adaptive/config.json`, and the project's copy of this skill
 - everything in `ship.protectedPaths`
 
-New tests next to new behaviour are normal work, also in an existing file, as long as the tests that were there stay as
-they were and still run. Settings and a skill copy that come from the interview in step 0 of this session are approved
-by that interview.
+**Loosened** means that a test catches less than before: assertions gone or weaker, a wider tolerance, fewer cases, more
+retries, or a mock in place of the real thing. A changed input or expected value is loosened too, unless the spec or the
+request asks for that new behaviour. In doubt: ask.
+
+New tests, and other edits to existing ones, such as a rename, a move or a new value that was asked for, are normal
+work and need no approval. List the edited existing tests in the verification note, each with the reason.
+
+Settings and a skill copy that come from the interview in step 0 of this session are approved by that interview.
 
 Nothing left: go on. Otherwise put the diff of exactly those files in your message, say per file what it changes about
 the judging, and ask for approval:
