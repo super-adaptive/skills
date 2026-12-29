@@ -33,4 +33,5 @@ jobs:
           test -f .claude/skills/refine/SKILL.md
           test -f .claude/skills/ideation/SKILL.md
           test -f .claude/skills/retrospective/SKILL.md
+          test -f .claude/skills/ship-it/SKILL.md
           apm audit
