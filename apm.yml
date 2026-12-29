@@ -7,3 +7,17 @@ includes: auto
 dependencies:
   apm: []
   mcp: []
+marketplace:
+  name: super-adaptive
+  owner:
+    name: Super Adaptive
+    url: https://github.com/super-adaptive
+  build:
+    tagPattern: "v{version}"
+  outputs:
+    claude: {}
+  packages:
+    - name: super-adaptive # the same name as in .claude-plugin/plugin.json
+      description: Skills for working the Super Adaptive way, from a rough idea to a refined spec, shipped work and a look back
+      source: ./
+      version: 0.1.0 # the same version as at the top of this file

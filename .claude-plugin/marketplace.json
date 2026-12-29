@@ -1,0 +1,15 @@
+{
+  "name": "super-adaptive",
+  "owner": {
+    "name": "Super Adaptive",
+    "url": "https://github.com/super-adaptive"
+  },
+  "plugins": [
+    {
+      "name": "super-adaptive",
+      "description": "Skills for working the Super Adaptive way, from a rough idea to a refined spec, shipped work and a look back",
+      "version": "0.1.0",
+      "source": "./"
+    }
+  ]
+}

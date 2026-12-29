@@ -1,0 +1,6 @@
+{
+  "name": "super-adaptive",
+  "description": "Skills for working the Super Adaptive way, from a rough idea to a refined spec, shipped work and a look back",
+  "author": { "name": "Super Adaptive" },
+  "skills": ["./.apm/skills/"]
+}

@@ -1,4 +1,6 @@
 node_modules/
+# The bundle that `apm pack` writes next to the marketplace file.
+build/
 # Where APM puts packages and deploys this repository's own skills. The source is .apm/.
 apm_modules/
 .agents/
