@@ -7,6 +7,7 @@ together with an agent. Packaged for [APM](https://microsoft.github.io/apm/) and
 |---|---|---|
 | [`ideation`](.apm/skills/ideation/SKILL.md) | Someone with a half-formed idea. You talk, by voice if you like; the agent mirrors it back with diagrams and asks questions only when you invite them. | An idea document |
 | [`refine`](.apm/skills/refine/SKILL.md) | A product owner and a team. The agent leads the refinement on a shared canvas in the browser, with questions, diagrams and clickable prototypes. | An approved spec in the repository, and tidied tickets |
+| [`retrospective`](.apm/skills/retrospective/SKILL.md) | Whoever just shipped work with agents. The agent reads back the sessions of the run, finds what caused friction, and keeps count across runs. | Pull requests for small fixes, tickets for larger ones, and a report |
 
 ```mermaid
 flowchart LR
@@ -15,7 +16,9 @@ flowchart LR
   ticket[Ticket] --> refine
   refine --> spec[Spec in the repository]
   refine --> status[Tickets: status and a link]
-  spec --> build([Build])
+  spec --> build([Build]) --> ship([Ship])
+  ship --> retrospective
+  retrospective --> better[Rules, allowlists, hooks, skills:<br/>as pull requests or tickets]
 ```
 
 ## Install
@@ -38,6 +41,7 @@ cloned repositories:
 ```
 /ideation
 /refine ABC-123
+/retrospective ABC-123,ABC-124
 ```
 
 ## The first run
@@ -63,6 +67,26 @@ the MCP server or command-line tool you are already signed in to.
 
 Supported spec frameworks: [OpenSpec](https://github.com/Fission-AI/OpenSpec),
 [superpowers](https://github.com/obra/superpowers) and plain Markdown.
+
+## The retrospective
+
+After shipping, `/retrospective` starts in a fresh session and reads the Claude Code transcripts, the git history and the
+ticket comments of the run. Two small Node scripts do the counting, so the agent only interprets:
+
+```mermaid
+flowchart LR
+  run([Shipped run]) --> harvest[harvest.mjs: signals<br/>with evidence] --> analyse[Agent: root cause,<br/>primitive, scope]
+  analyse --> ledger[(ledger.mjs: friction<br/>ledger, thresholds)]
+  ledger -- due, small --> pr[Pull request]
+  ledger -- due, larger --> ticket[Ticket in the backlog]
+  ledger -- not yet --> watch[Watched, counted<br/>again next run]
+```
+
+A one-line fix, such as a CLAUDE.md rule or an allowlist entry, may follow from one occurrence. A new hook needs two, a
+new script or skill three, on at least two tickets. The retrospective never merges and never edits itself. The ledger
+lives in `~/.claude/retrospective/`, outside any repository, so that a friction seen in a second project is noticed. To
+offer it at the end of your own ship skill, see
+[`delivery-integration.md`](.apm/skills/retrospective/references/delivery-integration.md).
 
 ## The refinement canvas
 

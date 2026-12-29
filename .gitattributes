@@ -13,4 +13,13 @@
 /.claude/skills/refine/references/tickets.md linguist-generated
 /.claude/skills/refine/scripts/canvas.mjs linguist-generated
 /.claude/skills/refine/scripts/setup.mjs linguist-generated
+/.claude/skills/retrospective/SKILL.md linguist-generated
+/.claude/skills/retrospective/assets/report.md linguist-generated
+/.claude/skills/retrospective/references/delivery-integration.md linguist-generated
+/.claude/skills/retrospective/references/routing.md linguist-generated
+/.claude/skills/retrospective/references/setup.md linguist-generated
+/.claude/skills/retrospective/references/signals.md linguist-generated
+/.claude/skills/retrospective/scripts/harvest.mjs linguist-generated
+/.claude/skills/retrospective/scripts/ledger.mjs linguist-generated
+/.claude/skills/retrospective/scripts/setup.mjs linguist-generated
 # END apm generated files: /

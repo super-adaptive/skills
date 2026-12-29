@@ -29,7 +29,8 @@ defaults and say which ones you took.
 | `ideas.path` | Where should idea documents go? | `docs/ideas` |
 
 Optional, only when the user brings it up: `tickets.project` (the key), `tickets.statuses.refined` (the status a ticket
-gets after refinement), `featureMap` (path of the file listing the product's end-to-end flows).
+gets after refinement), `featureMap` (path of the file listing the product's end-to-end flows),
+`retrospective.pipelineRepo` (path or `owner/name` of the repository that holds the team's workflow skills).
 
 Never store a password, token or API key in the config. Access runs through the MCP server or CLI the user already has.
 
