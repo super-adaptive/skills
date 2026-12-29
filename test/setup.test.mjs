@@ -118,3 +118,75 @@ test('the retrospective needs only the ticket system and its access', () => {
   install(dir, FULL)
   assert.deepEqual(setup(dir, ['status'], { skill: 'retrospective' }).json.missing, [])
 })
+
+const SHIP = { route: 'pull-request', mergeStrategy: 'merge', checks: ['npm test'] }
+
+test('ship-it asks only for its own settings, and an empty check list is an answer', () => {
+  const dir = repo()
+  install(dir, FULL)
+  const { missing } = setup(dir, ['status'], { skill: 'ship-it' }).json
+  assert.deepEqual(missing, ['ship.route', 'ship.mergeStrategy', 'ship.checks'])
+  const { json } = install(dir, { ship: { ...SHIP, checks: [] } }, { skill: 'ship-it' })
+  assert.equal(json.ready, true)
+  assert.equal(json.config.tickets.system, 'jira')
+})
+
+test('wrong ship settings are refused', () => {
+  const wrong = [{ route: 'push' }, { mergeStrategy: 'octopus' }, { checks: 'npm test' }, { checks: [''] },
+    { afterMerge: ['npm run x'] }, { beforeMerge: [{ run: 'x', when: 'src/**' }] }, { protectedPaths: 'ci' }]
+  for (const part of wrong) {
+    const result = install(repo(), { ship: { ...SHIP, ...part } }, { skill: 'ship-it' })
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, new RegExp(`ship\\.${Object.keys(part)[0]}`))
+  }
+})
+
+test('extra commands with and without paths are accepted', () => {
+  const ship = {
+    ...SHIP,
+    beforeMerge: [{ run: 'npm run e2e', when: ['src/**'] }],
+    afterMerge: [{ run: 'npm run x' }],
+    protectedPaths: ['policy/**'],
+  }
+  assert.equal(install(repo(), { ...FULL, ship }, { skill: 'ship-it' }).json.ready, true)
+})
+
+test('check scripts are detected in order, with the package manager of the lockfile', () => {
+  const dir = repo()
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { build: 'x', test: 'x', lint: 'x', dev: 'x' } }))
+  writeFileSync(join(dir, 'bun.lock'), '')
+  const { checks } = setup(dir, ['status'], { skill: 'ship-it' }).json.detected
+  assert.deepEqual(checks, ['bun run lint', 'bun run test', 'bun run build'])
+})
+
+test('with several repos each check says which repo it runs in', () => {
+  const parent = folder()
+  for (const name of ['api', "it's $HOME", '-web']) {
+    repo(join(parent, name))
+    writeFileSync(join(parent, name, 'package.json'), JSON.stringify({ scripts: { test: 'x' } }))
+  }
+  writeFileSync(join(parent, 'api/pnpm-lock.yaml'), '')
+  mkdirSync(join(parent, 'api/.circleci'))
+  const { detected } = setup(parent, ['status']).json
+  assert.deepEqual(detected.checks, [
+    "cd './-web' && npm run test",
+    'cd api && pnpm run test',
+    "cd 'it'\\''s $HOME' && npm run test",
+  ])
+  assert.equal(detected.ci, 'api/.circleci')
+})
+
+test('a placeholder test script and a broken package.json give no checks', () => {
+  const dir = repo()
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { test: 'echo "Error: no test specified" && exit 1' } }))
+  assert.deepEqual(setup(dir, ['status']).json.detected.checks, [])
+  writeFileSync(join(dir, 'package.json'), '{')
+  assert.deepEqual(setup(dir, ['status']).json.detected.checks, [])
+})
+
+test('the default branch comes from the remote, whatever its name', () => {
+  const dir = repo()
+  assert.equal(setup(dir, ['status']).json.detected.defaultBranch, null)
+  execFileSync('git', ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk'], { cwd: dir })
+  assert.equal(setup(dir, ['status']).json.detected.defaultBranch, 'trunk')
+})

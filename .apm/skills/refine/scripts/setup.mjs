@@ -15,6 +15,12 @@ import { fileURLToPath } from 'node:url'
 const CONFIG_DIR = '.super-adaptive'
 const CONFIG_VERSION = 1
 const SPEC_FRAMEWORKS = ['openspec', 'superpowers', 'markdown']
+const SHIP_ROUTES = ['pull-request', 'local-merge']
+const MERGE_STRATEGIES = ['merge', 'squash', 'rebase']
+// Cheap to expensive, so that a failure shows early.
+const CHECK_SCRIPTS = ['lint', 'typecheck', 'test', 'build']
+const LOCKFILES = [['bun.lock', 'bun'], ['bun.lockb', 'bun'], ['pnpm-lock.yaml', 'pnpm'], ['yarn.lock', 'yarn']]
+const CI_PATHS = ['.github/workflows', '.gitlab-ci.yml', 'azure-pipelines.yml', 'Jenkinsfile', '.circleci']
 
 const skillDir = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), '..'))
 const skill = basename(skillDir)
@@ -32,6 +38,7 @@ const REQUIRED = {
     if (get(config, 'tickets.system') !== 'none') paths.push('tickets.access')
     return paths
   },
+  'ship-it': (config) => [...REQUIRED.retrospective(config), 'ship.route', 'ship.mergeStrategy', 'ship.checks'],
 }
 
 function get(object, path) {
@@ -94,6 +101,25 @@ function readConfig(root) {
   }
 }
 
+const isText = (value) => typeof value === 'string' && value.trim() !== ''
+const isTextList = (value) => Array.isArray(value) && value.every(isText)
+const isCommandList = (value) =>
+  Array.isArray(value) && value.every((item) => isText(item?.run) && (item.when === undefined || isTextList(item.when)))
+
+function shipProblems(ship = {}) {
+  const rules = {
+    route: [(value) => SHIP_ROUTES.includes(value), `one of ${SHIP_ROUTES.join(', ')}`],
+    mergeStrategy: [(value) => MERGE_STRATEGIES.includes(value), `one of ${MERGE_STRATEGIES.join(', ')}`],
+    checks: [isTextList, 'a list of commands'],
+    beforeMerge: [isCommandList, 'a list of { "run": "...", "when": ["glob"] }, "when" optional'],
+    afterMerge: [isCommandList, 'a list of { "run": "...", "when": ["glob"] }, "when" optional'],
+    protectedPaths: [isTextList, 'a list of globs'],
+  }
+  return Object.entries(rules)
+    .filter(([key, [valid]]) => ship?.[key] !== undefined && !valid(ship[key]))
+    .map(([key, [, expected]]) => `ship.${key} must be ${expected}`)
+}
+
 function problems(config) {
   const found = []
   const { hierarchy, refineUpTo } = config.tickets ?? {}
@@ -106,7 +132,7 @@ function problems(config) {
   if (framework !== undefined && !SPEC_FRAMEWORKS.includes(framework)) {
     found.push(`specs.framework must be one of ${SPEC_FRAMEWORKS.join(', ')}`)
   }
-  return found
+  return [...found, ...shipProblems(config.ship)]
 }
 
 function missing(config) {
@@ -114,6 +140,32 @@ function missing(config) {
     const value = get(config, path)
     return value === undefined || value === null || value === ''
   })
+}
+
+function readScripts(dir) {
+  try {
+    return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))?.scripts ?? {}
+  } catch {
+    return {}
+  }
+}
+
+// A repo name ends up in a command the agent runs, so anything unusual is quoted for the shell.
+function shellPath(name) {
+  if (/^\w[\w.-]*$/.test(name)) return name
+  const path = name.startsWith('-') ? `./${name}` : name
+  return `'${path.replaceAll("'", "'\\''")}'`
+}
+
+function checksIn(root, place) {
+  const dir = join(root, place)
+  const scripts = readScripts(dir)
+  const manager = LOCKFILES.find(([file]) => existsSync(join(dir, file)))?.[1] ?? 'npm'
+  const prefix = place ? `cd ${shellPath(place)} && ` : ''
+  return CHECK_SCRIPTS
+    // npm init writes a test script that only fails.
+    .filter((name) => scripts[name] && !scripts[name].includes('no test specified'))
+    .map((name) => `${prefix}${manager} run ${name}`)
 }
 
 // Hints for the interview, so the agent can propose an answer instead of asking an open question.
@@ -126,10 +178,12 @@ function detect(root) {
   }
   const keys = new Map()
   let github = false
+  let defaultBranch = null
   for (const place of places) {
     const dir = join(root, place)
     if (!existsSync(join(dir, '.git'))) continue
     github ||= git(dir, 'remote', '-v').includes('github.com')
+    defaultBranch ||= git(dir, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//, '') || null
     for (const [, key] of git(dir, 'log', '-200', '--format=%s %D').matchAll(/\b([A-Z][A-Z0-9]{1,9})-\d+\b/g)) {
       keys.set(key, (keys.get(key) ?? 0) + 1)
     }
@@ -141,6 +195,9 @@ function detect(root) {
     superpowers: firstWith('docs/superpowers') && join(firstWith('docs/superpowers'), 'specs'),
     ticketKeys: [...keys].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([key, count]) => ({ key, count })),
     githubRemote: github,
+    defaultBranch,
+    checks: places.flatMap((place) => checksIn(root, place)),
+    ci: CI_PATHS.map(firstWith).find((path) => path !== null) ?? null,
     apmManifest: existsSync(join(root, 'apm.yml')),
   }
 }

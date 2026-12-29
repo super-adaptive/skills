@@ -27,9 +27,18 @@ defaults and say which ones you took.
 | `specs.framework` | Which spec framework do you use? | `openspec` or `superpowers` when detected, else `markdown` |
 | `specs.path` | none, unless several repos: which repo holds the specs? | the detected path, else `openspec`, `docs/superpowers/specs` or `docs/specs`. Relative to the root |
 | `ideas.path` | Where should idea documents go? | `docs/ideas` |
+| `ship.route` | How does finished work land? | `pull-request`, or `local-merge` for a merge without one. Default `pull-request` |
+| `ship.mergeStrategy` | Merge, squash or rebase? | what the history of `detected.defaultBranch` shows, else `merge` |
+| `ship.checks` | Which commands must pass before a merge? | `detected.checks`, in order from cheap to expensive, and what `detected.ci` runs. An empty list is a deliberate "none" |
+
+Check commands come from the repository: its scripts, build files and CI. Never invent one. Found none: ask.
 
 Optional, only when the user brings it up: `tickets.project` (the key), `tickets.statuses.refined` (the status a ticket
-gets after refinement), `featureMap` (path of the file listing the product's end-to-end flows),
+gets after refinement), `tickets.statuses.inReview` and `tickets.statuses.done` (the statuses it gets when shipping
+opens a pull request and when the work is merged), `ship.beforeMerge` and `ship.afterMerge` (lists of
+`{ "run": "...", "when": ["glob"] }`, run around the merge; without `when` they always run), `ship.protectedPaths`
+(globs of extra files that judge a change, so a person approves edits to them), `featureMap` (path of the file listing
+the product's end-to-end flows),
 `retrospective.pipelineRepo` (path or `owner/name` of the repository that holds the team's workflow skills).
 
 Never store a password, token or API key in the config. Access runs through the MCP server or CLI the user already has.
@@ -48,7 +57,13 @@ node "<skill folder>/scripts/setup.mjs" install --config - <<'JSON'
     "hierarchy": ["Initiative", "Epic", "Feature", "Story", "Sub-task"],
     "refineUpTo": "Epic"
   },
-  "specs": { "framework": "openspec", "path": "openspec" }
+  "specs": { "framework": "openspec", "path": "openspec" },
+  "ship": {
+    "route": "pull-request",
+    "mergeStrategy": "squash",
+    "checks": ["npm run lint", "npm run test"],
+    "afterMerge": [{ "run": "npm run docs", "when": ["docs/**"] }]
+  }
 }
 JSON
 ```
