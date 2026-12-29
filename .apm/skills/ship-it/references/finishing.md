@@ -12,10 +12,14 @@ git -C "<primary>" fetch origin
 git -C "<primary>" rev-parse "origin/<default>"          # <after>
 ```
 
+When step 1 of the skill found the work merged already, `<after>` is that merge commit (`mergeCommit` on the host) and
+`<before>` is its first parent, `<after>^1`. With `rebase` you can't tell where it started: there is no `<before>`.
+
 With `local-merge` the primary checkout is up to date already. With `pull-request`:
 
 - `<wt>` is `<primary>`: `git switch <default>`, then `git merge --ff-only "origin/<default>"`.
-- Otherwise, if `<primary>` is on `<default>` and clean: `git -C "<primary>" merge --ff-only "origin/<default>"`.
+- Otherwise, if `<primary>` is on `<default>` and clean (see `references/landing.md`):
+  `git -C "<primary>" merge --ff-only "origin/<default>"`.
 - `<primary>` is on another branch, or not clean, or can't fast-forward: leave it alone and report it. Another session
   may be working there.
 
@@ -50,7 +54,8 @@ Follow "Cleaning up" in `references/landing.md`.
 
 ## Offer a retrospective
 
-Only when the `retrospective` skill is available in this project or to this user. Otherwise skip this without a word.
+Only when the `retrospective` skill is available in this project or to this user, there is a `<before>`, and no pending
+file or report for this `<after>` exists yet. Otherwise skip this without a word.
 
 1. Write `<retro>/pending/<runId>.json`, where `<retro>` is the absolute path of `$RETRO_HOME`, or of
    `~/.claude/retrospective` when that isn't set. Create `<retro>/pending` and `<retro>/logs` first.

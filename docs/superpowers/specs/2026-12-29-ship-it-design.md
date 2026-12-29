@@ -53,8 +53,9 @@ after the merge.
 
 ### Flow
 
-1. **Prepare:** find the state of the branch and resume there; a merged branch only needs cleaning up. Bring spec and
-   docs in line with what was built; ask about unplanned differences.
+1. **Prepare:** find the state of the branch and resume there; for a merged branch only the ticket,
+   the cleanup and the offer of a retrospective are left. Bring spec and docs in line with what was built; ask about
+   unplanned differences.
 2. **Verify:** run `ship.checks`, then replay the evidence from the spec. Three rounds of fixing at most, then stop and
    say what failed and why. Never weaken a check to get past it.
 3. **Protect the checks:** when the branch changes CI, existing checks or the `ship` config, a person approves that

@@ -13,7 +13,8 @@ Takes finished work on a branch through the checks, lands it by the team's route
 without questions on the normal path. The person who asked wants to hear from you when it has landed, or when something
 needs a decision.
 
-- **The producer verifies first.** You show that the work does what the spec says, by running it, before you land it.
+- **The producer verifies first.** You show that the work does what the spec says, or without a spec
+  what was asked, by running it, before you land it.
 - **Three rounds of fixing, then escalate.** A round is one fix plus the checks after it. The count runs over the whole
   ship, from the first check to the merge. After the third, stop and say what failed, what you tried and why it didn't
   help.
@@ -82,16 +83,24 @@ decides. Setup files from step 0 that stay uncommitted don't count as work here:
 |---|---|
 | `<branch>` is `<default>`, nothing uncommitted or unpushed | nothing to ship: say so and stop |
 | `<branch>` is `<default>`, with work on it | stop: this skill ships a branch. Say what is there and offer `git switch -c <name>` for uncommitted work. Unpushed commits: ask what to do with them |
-| Merged, and nothing new since | only update the default branch locally (`references/finishing.md`) and clean up (`references/landing.md`), then report. List `ship.afterMerge` as "not run by me" |
-| Merged, but the branch has new commits or uncommitted work | ask; new work needs a new branch |
-| Nothing uncommitted, and no commits of its own or no difference with `<default>` | nothing to ship: say so, remove nothing, and stop |
+| Merged, and nothing new since | step 7, except `ship.afterMerge`: list those commands as "not run by me" |
+| Merged by pull request and none open, with commits since or uncommitted work | ask; new work needs a new branch |
+| Nothing uncommitted, and no commits of its own or no difference with `<default>` | nothing to ship: say so, remove nothing, and stop. With `local-merge` by `rebase` or `squash` the work may have landed already: say that, and name what may be left (worktree, branch, ticket, `ship.afterMerge`) |
 | A closed pull request that wasn't merged, and none open | ask: someone decided against it |
 | An open pull request into another branch than `<default>`, or an open draft | ask before going on |
 | An open pull request | step 2; the pull request is reused in step 6 |
 | Anything else | step 2 |
 
-Merged means: the host says `MERGED` and `headRefOid` is the local tip (`git rev-parse HEAD`). With `local-merge`:
-`git rev-list --merges --parents origin/<default> | awk '$3 == "<local tip>"'` prints a commit.
+**Merged** by pull request: the host says `MERGED`, and its commit and this branch are in one line of history. Fetch it
+with `git fetch origin pull/<number>/head`, then:
+
+- `git merge-base --is-ancestor <headRefOid> HEAD` exits 0: merged. The commits since then are
+  `git log --oneline <headRefOid>..HEAD --not origin/<default>`.
+- `git merge-base --is-ancestor HEAD <headRefOid>` exits 0: merged, and nothing new here.
+- Neither: that pull request was other work under the same name. Ignore it.
+
+**Merged** with `local-merge`: `git rev-list --merges --parents origin/<default> | awk '$3 == "<local tip>"'` prints the
+merge commit. Commits on top of work that was merged this way are simply new work: go on with step 2.
 
 If `origin/<branch>` exists, compare: `git rev-list --left-right --count origin/<branch>...HEAD`. Commits only on the
 left: `git merge --ff-only origin/<branch>`. Commits on both sides: stop and ask.
@@ -103,9 +112,9 @@ Resuming takes no shortcuts: steps 3 and 4 run again, because you can't know wha
 Find the spec of this work through the ticket, the branch and the changed files, in `specs.path` or where `detected`
 points. No spec: go on, and say so in the verification note.
 
-- **Every framework:** compare the spec with what was built. Tick off what is done. A difference the team decided on
-  goes into the spec. For a difference nobody planned, or a task that isn't done, ask: change the spec, or finish the
-  work first?
+- **Every framework:** compare the spec with what was built. Tick off the tasks that are done; checkboxes under Evidence
+  wait for the replay in step 3. A difference the team decided on goes into the spec. For a difference nobody planned,
+  or a task that isn't done, ask: change the spec, or finish the work first?
 - **openspec:** only when all tasks of the change are done, run `openspec validate <change> --strict` and then
   `openspec archive <change> --yes`. Tasks left and the person still wants to ship: don't archive, and say so in the
   verification note. No CLI: say so, and don't move files by hand.
@@ -132,13 +141,15 @@ config: with several repos, put `<repo>/` in front of each path.
    note.
 2. **Evidence:** replay what the spec lists under Evidence. Walk the **flows** in the running product, or run the
    end-to-end test that covers them. For the **properties**, run the test that would catch a violation. Look at the
-   **judgement points** yourself and write down what you saw; that is your view, not an approval.
+   **judgement points** yourself and write down what you saw; that is your view, not an approval. No spec: use the
+   changed behaviour yourself, the normal way and with something missing or wrong.
 
-What you couldn't replay is "not verified" in the note, with the reason. It never counts as passed.
+What you couldn't replay is "not verified" in the note, with the reason. It never counts as passed. Tick the evidence
+you did replay in the spec; that edit alone doesn't need another round of verifying.
 
 A failure: fix the cause, then run all of it again. That is one round. Ask when the right fix is unclear, or when the
 check fails on `<default>` too. Never weaken, skip or delete a check to get past it, and don't rerun a flaky one until
-it happens to pass.
+it happens to pass. A check that the work had already removed or weakened: don't quietly put it back, step 4 decides.
 
 ## 4. Get approval for changes to the checks
 
@@ -164,12 +175,14 @@ the judging, and ask for approval:
 git -C "<wt>" diff "$(git -C "<wt>" merge-base "origin/<default>" HEAD)" -- <files>
 ```
 
-This leaves out files git doesn't track yet; show those in full. Only a clear yes to this diff counts, given by a person
-in this conversation. If one of these files changes later, for whatever reason, ask again with the new diff. A no: undo
-that part or stop, as the person says.
+This leaves out files git doesn't track yet; show those in full. For a check that was removed or weakened, also show
+what the old one says about the new code, if you can run it outside the branch. Only a clear yes to this diff counts,
+given by a person in this conversation. If one of these files changes later, for whatever reason, ask again with the new
+diff. A no: undo that part or stop, as the person says.
 
-With no one to ask: do step 5, and with the route `pull-request` also open the pull request, with the question in it.
-Then stop. Never merge.
+With no one to ask: do step 5, and never merge. With `pull-request`, open the pull request with the question in its
+verification note, and stop. With `local-merge`, push nothing, put the question in the final report, and stop. A commit
+message never says that an approval is pending: it stays in the history.
 
 ## 5. Commit
 
@@ -179,8 +192,8 @@ Then stop. Never merge.
 - Setup files the person wanted along get a commit of their own.
 - Let the hooks run. When one fails, fix the cause and commit again.
 
-A hook may rewrite files after you verified them. For the last commit, run `git write-tree` just before it and
-`git rev-parse 'HEAD^{tree}'` just after. Different: go back to step 3.
+A hook may rewrite files after you verified them. For **every** commit, run `git write-tree` just before it and
+`git rev-parse 'HEAD^{tree}'` just after. One of them differs: finish committing, then go back to step 3.
 
 Afterwards `git status --short` shows nothing but files you agreed to leave out. What was not committed was not shipped,
 and a check that needed it proves nothing.
