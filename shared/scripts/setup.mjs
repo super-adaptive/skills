@@ -103,10 +103,12 @@ function readConfig(root) {
 
 const isText = (value) => typeof value === 'string' && value.trim() !== ''
 const isTextList = (value) => Array.isArray(value) && value.every(isText)
-const isCommandList = (value) =>
-  Array.isArray(value) && value.every((item) => isText(item?.run) && (item.when === undefined || isTextList(item.when)))
+// An empty "when" could mean always or never, so it is refused.
+const isWhen = (value) => value === undefined || (isTextList(value) && value.length > 0)
+const isCommandList = (value) => Array.isArray(value) && value.every((item) => isText(item?.run) && isWhen(item.when))
 
 function shipProblems(ship = {}) {
+  if (!isObject(ship)) return ['ship must be an object']
   const rules = {
     route: [(value) => SHIP_ROUTES.includes(value), `one of ${SHIP_ROUTES.join(', ')}`],
     mergeStrategy: [(value) => MERGE_STRATEGIES.includes(value), `one of ${MERGE_STRATEGIES.join(', ')}`],
@@ -116,7 +118,7 @@ function shipProblems(ship = {}) {
     protectedPaths: [isTextList, 'a list of globs'],
   }
   return Object.entries(rules)
-    .filter(([key, [valid]]) => ship?.[key] !== undefined && !valid(ship[key]))
+    .filter(([key, [valid]]) => ship[key] !== undefined && !valid(ship[key]))
     .map(([key, [, expected]]) => `ship.${key} must be ${expected}`)
 }
 
@@ -164,7 +166,7 @@ function checksIn(root, place) {
   const prefix = place ? `cd ${shellPath(place)} && ` : ''
   return CHECK_SCRIPTS
     // npm init writes a test script that only fails.
-    .filter((name) => scripts[name] && !scripts[name].includes('no test specified'))
+    .filter((name) => isText(scripts[name]) && !scripts[name].includes('no test specified'))
     .map((name) => `${prefix}${manager} run ${name}`)
 }
 

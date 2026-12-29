@@ -133,11 +133,20 @@ test('ship-it asks only for its own settings, and an empty check list is an answ
 
 test('wrong ship settings are refused', () => {
   const wrong = [{ route: 'push' }, { mergeStrategy: 'octopus' }, { checks: 'npm test' }, { checks: [''] },
-    { afterMerge: ['npm run x'] }, { beforeMerge: [{ run: 'x', when: 'src/**' }] }, { protectedPaths: 'ci' }]
+    { afterMerge: ['npm run x'] }, { beforeMerge: [{ run: 'x', when: 'src/**' }] },
+    { afterMerge: [{ run: 'x', when: [] }] }, { protectedPaths: 'ci' }]
   for (const part of wrong) {
     const result = install(repo(), { ship: { ...SHIP, ...part } }, { skill: 'ship-it' })
     assert.equal(result.status, 1)
     assert.match(result.stderr, new RegExp(`ship\\.${Object.keys(part)[0]}`))
+  }
+})
+
+test('ship settings that are not an object are refused', () => {
+  for (const ship of ['pull-request', ['npm test'], null]) {
+    const result = install(repo(), { ship }, { skill: 'ship-it' })
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /ship must be an object/)
   }
 })
 
@@ -178,10 +187,17 @@ test('with several repos each check says which repo it runs in', () => {
 
 test('a placeholder test script and a broken package.json give no checks', () => {
   const dir = repo()
-  writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { test: 'echo "Error: no test specified" && exit 1' } }))
+  const placeholder = 'echo "Error: no test specified" && exit 1'
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { test: placeholder } }))
   assert.deepEqual(setup(dir, ['status']).json.detected.checks, [])
   writeFileSync(join(dir, 'package.json'), '{')
   assert.deepEqual(setup(dir, ['status']).json.detected.checks, [])
+})
+
+test('a script that is not a string is no check and does not crash', () => {
+  const dir = repo()
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { test: 1, lint: 'x' } }))
+  assert.deepEqual(setup(dir, ['status']).json?.detected.checks, ['npm run lint'])
 })
 
 test('the default branch comes from the remote, whatever its name', () => {
