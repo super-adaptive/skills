@@ -6,9 +6,5 @@
   "scripts": {
     "sync": "node scripts/sync-shared.mjs",
     "test": "node scripts/sync-shared.mjs --check && node --test \"test/*.test.mjs\""
-  },
-  "devDependencies": {
-    "mermaid": "13.0.0",
-    "playwright": "1.63.0"
   }
 }

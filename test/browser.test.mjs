@@ -8,7 +8,7 @@ import { after, before, beforeEach, afterEach, test } from 'node:test'
 import { chromium } from 'playwright'
 
 const SCRIPT = resolve(import.meta.dirname, '../.apm/skills/refine/scripts/canvas.mjs')
-const MERMAID = resolve(import.meta.dirname, '../node_modules/mermaid/dist/mermaid.min.js')
+const MERMAID = resolve(import.meta.dirname, 'node_modules/mermaid/dist/mermaid.min.js')
 const PROTOTYPE = `<button onclick="this.textContent='Paid'">Pay</button>
 <script>fetch('https://example.com').catch(() => { document.body.dataset.network = 'blocked' })
 try { parent.document.title } catch { document.body.dataset.parent = 'blocked' }</script>`

@@ -32,9 +32,24 @@ for (const skill of readdirSync(join(root, '.apm/skills'))) {
   })
 }
 
+// Claude Code gives no update while this version stays the same. `apm pack --check-versions` misses it: for an entry with
+// source ./ it compares the version at the top of apm.yml with itself.
+test('the marketplace offers the version in apm.yml', () => {
+  const { plugins } = JSON.parse(read('.claude-plugin/marketplace.json'))
+  assert.deepEqual(plugins.map((plugin) => plugin.version), [version])
+})
+
+// Claude Code installs what a lockfile in the plugin root asks for, on the machine of everyone who installs the plugin.
+test('the plugin brings no npm dependencies', () => {
+  const manifest = JSON.parse(read('package.json'))
+  assert.deepEqual(Object.keys(manifest).filter((key) => /dependencies$/i.test(key)), [])
+  const lockfiles = ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb']
+  assert.deepEqual(lockfiles.filter((file) => existsSync(join(root, file))), [])
+})
+
 test('the pinned Mermaid hash is the one of the published file', () => {
   const page = read('.apm/skills/refine/assets/canvas.js')
-  const hash = createHash('sha384').update(readFileSync(join(root, 'node_modules/mermaid/dist/mermaid.min.js'))).digest('base64')
+  const hash = createHash('sha384').update(readFileSync(join(root, 'test/node_modules/mermaid/dist/mermaid.min.js'))).digest('base64')
   assert.ok(page.includes(`sha384-${hash}`))
 })
 
